@@ -50,17 +50,18 @@ a{color:inherit;text-decoration:none}
 .phone-status .punch{position:absolute;left:50%;top:7px;transform:translateX(-50%);width:22px;height:22px;border-radius:50%;background:#2e2e2e}
 .phone-status .sys{display:flex;align-items:center;gap:5px}
 .phone-status .sys svg{display:block}
-.phone-content{flex:1;overflow:auto;position:relative}
+.phone-content{flex:1;overflow:hidden;position:relative}
 .phone-content::-webkit-scrollbar{width:0}
 .phone-nav{height:22px;flex:none;display:flex;align-items:center;justify-content:center}
 .phone-nav .pill{width:108px;height:4px;border-radius:2px;background:#fff;opacity:.4}
 
-/* screens fill the phone content; only active shows */
-.screen{display:none;min-height:100%}
+/* screens fill the phone content exactly; only active shows */
+.screen{display:none;height:100%}
 .screen.active{display:block}
-.screen>div{height:auto!important;min-height:100%}
-/* let the tall scroll wrappers grow instead of clipping */
-.screen div[style*="flex:1;overflow:hidden"]{overflow:visible!important}
+.screen>div{height:100%!important}
+/* the primary content region scrolls internally, so bottom nav / sheet footers stay pinned to the phone bottom */
+.screen>div>div[style*="flex:1;overflow:hidden"]{overflow-y:auto!important;overscroll-behavior:contain}
+.screen>div>div[style*="flex:1;overflow:hidden"]::-webkit-scrollbar{width:0}
 /* hotspots */
 [data-goto]{cursor:pointer;transition:filter .12s,transform .06s}
 [data-goto]:hover{filter:brightness(1.12)}
@@ -1229,7 +1230,9 @@ function showScreen(id){
  const idx = ORDER.indexOf(id);
  subEl.textContent = 'tela '+(idx+1)+' de '+ORDER.length+' · '+id;
  prevBtn.disabled = idx<=0; nextBtn.disabled = idx>=ORDER.length-1;
- // reset scroll of phone content
+ // reset scroll of the active screen's content region
+ const scr=document.querySelector('.screen.active');
+ if(scr){ const region=scr.querySelector(':scope > div > div'); if(region) region.scrollTop=0; }
  document.getElementById('phone-content').scrollTop=0;
  setActiveNav(id);
 }
