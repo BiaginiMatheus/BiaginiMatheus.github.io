@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finanças — protótipo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:Roboto,system-ui,-apple-system,sans-serif;background:#070F13;color:#E8F1F3;overflow:hidden}
+a{color:inherit;text-decoration:none}
+.app{display:flex;height:100vh;width:100vw}
+
+/* ---- sidebar ---- */
+.sidebar{width:290px;flex:none;background:#0A141A;border-right:1px solid #16242C;display:flex;flex-direction:column;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:12px;padding:18px 20px 14px;border-bottom:1px solid #16242C;position:sticky;top:0;background:#0A141A;z-index:2}
+.brand .icon{width:40px;height:40px;border-radius:12px;overflow:hidden;flex:none;box-shadow:0 4px 14px rgba(10,138,160,.35)}
+.brand .icon svg{width:100%;height:100%;display:block}
+.brand h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.2px}
+.brand p{font-size:11px;color:#7E959C;margin:2px 0 0}
+.nav{padding:8px 10px 24px}
+.nav-group{font-size:10.5px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:#5C7075;margin:16px 12px 6px}
+.nav-item{display:block;padding:8px 12px;border-radius:9px;font-size:13px;color:#B8CCD1;line-height:1.3;margin:1px 0;cursor:pointer;border:1px solid transparent}
+.nav-item:hover{background:#101E26;color:#E8F1F3}
+.nav-item.active{background:#123038;color:#3FCFD9;border-color:#1D4048;font-weight:500}
+.nav-cores{color:#3FCFD9}
+
+/* ---- main stage ---- */
+.main{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden;
+ background:radial-gradient(1200px 700px at 30% -10%,#0E2029 0%,#070F13 60%)}
+.toolbar{display:flex;align-items:center;gap:14px;padding:16px 24px;flex:none}
+.toolbar .title{font-size:14px;font-weight:500;color:#E8F1F3}
+.toolbar .sub{font-size:11.5px;color:#7E959C;margin-left:2px}
+.toolbar .spacer{flex:1}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:1px solid #1D3038;
+ background:#0F1C22;color:#B8CCD1;font-size:12.5px;cursor:pointer;font-family:inherit}
+.btn:hover{border-color:#2A4650;color:#E8F1F3}
+.btn:disabled{opacity:.35;cursor:default}
+.hamburger{display:none}
+.select-nav{display:none}
+
+/* ---- phone frame ---- */
+.stage{flex:1;overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:0 24px 40px}
+.phone{width:412px;height:812px;flex:none;border-radius:20px;overflow:hidden;border:8px solid rgba(116,119,117,.5);
+ background:#0A1216;box-shadow:0 30px 80px rgba(0,0,0,.5);display:flex;flex-direction:column}
+.phone-status{height:34px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 16px;position:relative;background:transparent}
+.phone-status .time{font-size:13px;color:#fff;letter-spacing:.25px}
+.phone-status .punch{position:absolute;left:50%;top:7px;transform:translateX(-50%);width:22px;height:22px;border-radius:50%;background:#2e2e2e}
+.phone-status .sys{display:flex;align-items:center;gap:5px}
+.phone-status .sys svg{display:block}
+.phone-content{flex:1;overflow:auto;position:relative}
+.phone-content::-webkit-scrollbar{width:0}
+.phone-nav{height:22px;flex:none;display:flex;align-items:center;justify-content:center}
+.phone-nav .pill{width:108px;height:4px;border-radius:2px;background:#fff;opacity:.4}
+
+/* screens fill the phone content; only active shows */
+.screen{display:none;min-height:100%}
+.screen.active{display:block}
+.screen>div{height:auto!important;min-height:100%}
+/* let the tall scroll wrappers grow instead of clipping */
+.screen div[style*="flex:1;overflow:hidden"]{overflow:visible!important}
+/* hotspots */
+[data-goto]{cursor:pointer;transition:filter .12s,transform .06s}
+[data-goto]:hover{filter:brightness(1.12)}
+[data-goto]:active{transform:scale(.985)}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);opacity:0;
+ background:#123038;color:#3FCFD9;border:1px solid #1D4048;padding:10px 18px;border-radius:999px;font-size:12.5px;
+ pointer-events:none;transition:.2s;z-index:50}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ---- cores gallery ---- */
+.cores{flex:1;overflow:auto;padding:8px 32px 60px}
+.cores-head{display:flex;align-items:flex-start;gap:18px;margin:8px 0 20px;flex-wrap:wrap}
+.cores-head .icon{width:72px;height:72px;border-radius:20px;overflow:hidden;flex:none;box-shadow:0 8px 26px rgba(10,138,160,.4)}
+.cores-head h2{margin:0 0 4px;font-size:20px;font-weight:600}
+.cores-head p{margin:0;font-size:12.5px;color:#7E959C;max-width:640px;line-height:1.5}
+.theme-toggle{display:inline-flex;border:1px solid #1D3038;border-radius:999px;overflow:hidden;margin-left:auto}
+.theme-toggle button{padding:8px 18px;background:#0F1C22;color:#B8CCD1;border:none;font-size:12.5px;cursor:pointer;font-family:inherit}
+.theme-toggle button.on{background:#123038;color:#3FCFD9;font-weight:500}
+.sec-title{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#5C7075;margin:26px 0 12px}
+.pal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.pal-card{border:1px solid #1D3038;border-radius:16px;background:#0C171D;overflow:hidden}
+.pal-card .pc-head{padding:12px 15px;border-bottom:1px solid #16242C;display:flex;align-items:baseline;gap:8px}
+.pal-card .pc-head .nm{font-size:14px;font-weight:600}
+.pal-card .pc-head .en{font-size:11px;color:#7E959C}
+.pal-card .pc-head .df{margin-left:auto;font-size:9.5px;font-weight:700;color:#052229;background:#3FCFD9;padding:2px 8px;border-radius:999px}
+.pal-card .pc-note{padding:8px 15px 0;font-size:11px;color:#7E959C;line-height:1.45}
+.pc-body{padding:12px 15px 15px}
+.tok-group{margin-top:10px}
+.tok-group h4{margin:0 0 6px;font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#5C7075}
+.tok-row{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+.tok{display:flex;align-items:center;gap:9px;font-size:11px;min-width:0}
+.tok .sw{width:26px;height:26px;border-radius:7px;border:1px solid rgba(255,255,255,.14);flex:none}
+.tok .tk-name{color:#C8D6DB;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tok .tk-hex{color:#7E959C;font:500 10px ui-monospace,Menlo,monospace}
+.cat-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;border:1px solid #1D3038;border-radius:16px;background:#0C171D;padding:16px}
+.cat-item{display:flex;align-items:center;gap:9px;font-size:11.5px}
+.cat-item .sw{width:24px;height:24px;border-radius:7px;flex:none;border:1px solid rgba(255,255,255,.14)}
+.cat-item .idx{color:#5C7075;font:600 10px ui-monospace,monospace;width:16px;text-align:right}
+.cat-item .nm{color:#C8D6DB}
+.cat-item .hx{color:#7E959C;font:500 9.5px ui-monospace,monospace;margin-left:auto}
+
+@media (max-width:900px){
+ .sidebar{display:none}
+ .hamburger{display:inline-flex}
+ .select-nav{display:inline-block;background:#0F1C22;color:#E8F1F3;border:1px solid #1D3038;border-radius:8px;padding:8px 10px;font-size:12.5px;font-family:inherit;max-width:46vw}
+ .stage{padding:0 10px 30px}
+ .phone{transform-origin:top center}
+}
+@media (max-width:520px){
+ .phone{width:360px;height:740px}
+ .toolbar{padding:12px}
+ .cores{padding:8px 14px 50px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+ <aside class="sidebar">
+   <div class="brand">
+     <div class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 176 176"><defs><linearGradient id="g1g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0A8AA0"></stop><stop offset="1" stop-color="#03384A"></stop></linearGradient></defs><rect width="176" height="176" rx="40" fill="url(#g1g)"></rect><rect x="42" y="54" width="92" height="70" rx="14" fill="#F4F6F5"></rect><rect x="98" y="78" width="44" height="24" rx="7" fill="#424242"></rect><path d="M46 118 L74 104 L100 114 L134 84" fill="none" stroke="#3FCFD9" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="134" cy="84" r="8" fill="#3FCFD9"></circle></svg></div>
+     <div><h1>Finanças</h1><p>protótipo visual · Cyan (dark)</p></div>
+   </div>
+   <nav class="nav"><div class="nav-group">Início</div>
+<a class="nav-item" data-route="1a" href="#/1a">Home v1 — carrossel</a>
+<a class="nav-item" data-route="1b" href="#/1b">Home v2 — lista + PF/PJ</a>
+<div class="nav-group">Adicionar transação</div>
+<a class="nav-item" data-route="1c" href="#/1c">Adicionar — despesa</a>
+<a class="nav-item" data-route="1d" href="#/1d">Adicionar — mais opções + divisão</a>
+<div class="nav-group">Transações</div>
+<a class="nav-item" data-route="1e" href="#/1e">Histórico de transações</a>
+<a class="nav-item" data-route="1f" href="#/1f">Revisão pendente</a>
+<div class="nav-group">Cartão de crédito</div>
+<a class="nav-item" data-route="1g" href="#/1g">Página do cartão</a>
+<a class="nav-item" data-route="1h" href="#/1h">Grupo de parcelas</a>
+<div class="nav-group">Divisões e pessoas</div>
+<a class="nav-item" data-route="1i" href="#/1i">Divisões</a>
+<a class="nav-item" data-route="1j" href="#/1j">Acertar dívida</a>
+<div class="nav-group">Insights e metas</div>
+<a class="nav-item" data-route="1k" href="#/1k">Insights</a>
+<a class="nav-item" data-route="1l" href="#/1l">Metas</a>
+<div class="nav-group">Ajustes e segurança</div>
+<a class="nav-item" data-route="1m" href="#/1m">Ajustes</a>
+<a class="nav-item" data-route="1n" href="#/1n">Cores das categorias</a>
+<a class="nav-item" data-route="1o" href="#/1o">Desbloqueio</a>
+<div class="nav-group">Extra</div>
+<a class="nav-item nav-cores" data-route="cores" href="#/cores">Cores &amp; paletas</a></nav>
+ </aside>
+ <main class="main">
+   <div class="toolbar" id="toolbar">
+     <select class="select-nav" id="selectNav"><option value="1a">1a — Home v1 — carrossel</option>
+<option value="1b">1b — Home v2 — lista + PF/PJ</option>
+<option value="1c">1c — Adicionar — despesa</option>
+<option value="1d">1d — Adicionar — mais opções + divisão</option>
+<option value="1e">1e — Histórico de transações</option>
+<option value="1f">1f — Revisão pendente</option>
+<option value="1g">1g — Página do cartão</option>
+<option value="1h">1h — Grupo de parcelas</option>
+<option value="1i">1i — Divisões</option>
+<option value="1j">1j — Acertar dívida</option>
+<option value="1k">1k — Insights</option>
+<option value="1l">1l — Metas</option>
+<option value="1m">1m — Ajustes</option>
+<option value="1n">1n — Cores das categorias</option>
+<option value="1o">1o — Desbloqueio</option>
+<option value="cores">Cores &amp; paletas</option></select>
+     <span class="title" id="tb-title">Início</span>
+     <span class="sub" id="tb-sub"></span>
+     <span class="spacer"></span>
+     <button class="btn" id="prev">‹ Anterior</button>
+     <button class="btn" id="next">Próxima ›</button>
+   </div>
+   <div class="stage" id="stage">
+     <div class="phone">
+       <div class="phone-status">
+         <span class="time">9:30</span>
+         <span class="punch"></span>
+         <span class="sys">
+           <svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 13.3L.67 5.97a10.37 10.37 0 0114.66 0L8 13.3z" fill="#fff"/></svg>
+           <svg width="16" height="16" viewBox="0 0 16 16"><path d="M14.67 14.67V1.33L1.33 14.67h13.34z" fill="#fff"/></svg>
+           <svg width="16" height="16" viewBox="0 0 16 16"><rect x="3.75" y="2" width="8.5" height="13" rx="1.5" fill="#fff"/><rect x="5.5" y="0.9" width="5" height="2" rx="0.5" fill="#fff"/></svg>
+         </span>
+       </div>
+       <div class="phone-content" id="phone-content">
+         <div class="screen" data-id="1a" data-label="Home v1 — carrossel">
+<div style="height:100%;display:flex;flex-direction:column;background:#0A1216;color:#E8F1F3;font-family:Roboto,system-ui,sans-serif">
+<div style="flex:1;overflow:hidden">
+<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 18px 0">
+<span style="font-size:20px;font-weight:500">Início</span>
+<span style="color:#B8CCD1;font-size:20px;font-weight:700;letter-spacing:1px">⋮</span>
+</div>
+<div style="padding:12px 18px 0">
+<div style="display:flex;align-items:center;gap:8px">
+<span style="font-size:12.5px;color:#7E959C">Saldo total</span>
+<span style="padding:2px 9px;border-radius:999px;border:1px solid #1D3038;color:#3FCFD9;font-size:11px;font-weight:500">BRL ▾</span>
+</div>
+<div style="font-size:34px;font-weight:500;letter-spacing:-.5px;margin-top:2px">R$ 11.559,05</div>
+<div style="font-size:11.5px;color:#7E959C;margin-top:2px">não incluído: R$ 3.500,00</div>
+<div style="display:flex;gap:14px;margin-top:8px;font-size:12px;color:#B8CCD1">
+<span>BRL · R$ 7.130,45</span>
+<span>USD · $ 812,00 ≈ R$ 4.428,60</span>
+</div>
+</div>
+<div style="display:flex;gap:10px;padding:14px 18px 2px;overflow:hidden">
+<div style="min-width:136px;background:#122026;border:1px solid #1D3038;border-radius:14px;padding:12px">
+<div style="display:flex;align-items:center;gap:7px"><div style="width:22px;height:22px;border-radius:7px;background:#820AD1;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center">N</div><span style="font-size:12px;color:#B8CCD1">Nubank</span></div>
+<div style="font-size:15.5px;font-weight:500;margin-top:10px">R$ 4.820,45</div>
+<div style="font-size:10.5px;color:#7E959C;margin-top:2px">2 cartões</div>
+</div>
+<div style="min-width:136px;background:#122026;border:1px solid #1D3038;border-radius:14px;padding:12px">
+<div style="display:flex;align-items:center;gap:7px"><div style="width:22px;height:22px;border-radius:7px;background:#9FE870;color:#163300;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center">W</div><span style="font-size:12px;color:#B8CCD1">Wise</span></div>
+<div style="font-size:15.5px;font-weight:500;margin-top:10px">$ 812,00</div>
+<div style="font-size:10.5px;color:#7E959C;margin-top:2px">≈ R$ 4.428,60</div>
+</div>
+<div style="min-width:136px;background:#122026;border:1px solid #1D3038;border-radius:14px;padding:12px">
+<div style="display:flex;align-items:center;gap:7px"><div style="width:22px;height:22px;border-radius:7px;background:#EC7000;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center">I</div><span style="font-size:12px;color:#B8CCD1">Itaú</span></div>
+<div style="font-size:15.5px;font-weight:500;margin-top:10px">R$ 2.130,00</div>
+<div style="font-size:10.5px;color:#7E959C;margin-top:2px">rendendo 0,9%/mês</div>
+</div>
+</div>
+<div style="padding:16px 18px 0">
+<div style="display:flex;justify-content:space-between;align-items:baseline">
+<span style="font-size:13px;font-weight:500;color:#B8CCD1">Próximos 2 dias</span>
+<span style="font-size:11px;color:#7E959C">3 pendências</span>
+</div>
+<div style="background:#122026;border:1px solid #1D3038;border-radius:16px;margin-top:8px">
+<div style="display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid #1D3038">
+<div style="width:8px;height:8px;border-radius:50%;background:#E0A24B"></div>
+<div style="flex:1;min-width:0"><div style="font-size:13.5px">Fatura Nubank Ultravioleta</div><div style="font-size:11px;color:#7E959C">vence sáb, 19 jul</div></div>
+<span style="font-size:13px;font-weight:500">R$ 1.842,30</span>
+<span style="padding:6px 13px;border-radius:999px;background:#123038;color:#3FCFD9;font-size:11.5px;font-weight:500">Pagar</span>
+</div>
+<div style="display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid #1D3038">
+<div style="width:8px;height:8px;border-radius:50%;background:#ABA25A"></div>
+<div style="flex:1;min-width:0"><div style="font-size:13.5px">Netflix</div><div style="font-size:11px;color:#7E959C">recorrência · Itaú · pix · pendente</div></div>
+<span style="font-size:13px;font-weight:500">R$ 55,90</span>
+<span style="padding:6px 13px;border-radius:999px;background:#123038;color:#3FCFD9;font-size:11.5px;font-weight:500">Confirmar</span>
+</div>
+<div style="display:flex;align-items:center;gap:12px;padding:11px 14px">
+<div style="width:8px;height:8px;border-radius:50%;background:#4E8E93"></div>
+<div style="flex:1;min-width:0"><div style="font-size:13.5px">Aluguel</div><div style="font-size:11px;color:#7E959C">recorrência · Itaú · pix · pendente</div></div>
+<span style="font-size:13px;font-weight:500">R$ 1.900,00</span>
+<span style="padding:6px 13px;border-radius:999px;background:#123038;color:#3FCFD9;font-size:11.5px;font-weight:500">Confirmar</span>
+</div>
+</div>
+</div>
+<div style="padding:14px 18px 16px">
+<div style="background:#122026;border:1px solid #1D3038;border-radius:16px;padding:14px">
+<div style="display:flex;justify-content:space-between;align-items:baseline">
+<span style="font-size:13px;font-weight:500;color:#B8CCD1">Orçamento de julho</span>
+<span style="font-size:11px;color:#7E959C">Renda: R$ 8.400,00</span>
+</div>
+<div style="height:10px;border-radius:999px;background:#182E36;margin-top:10px;overflow:hidden">
+<div style="width:81%;height:100%;border-radius:999px;background:linear-gradient(90deg,#0A8AA0,#3FCFD9)"></div>
+</div>
+<div style="display:flex;justify-content:space-between;margin-top:6px;font-size:11.5px;color:#7E959C">
+<span>R$ 3.240,00 de R$ 4.000,00</span><span style="color:#3FCFD9;font-weight:500">81%</span>
+</div>
+<div style="display:flex;align-items:center;gap:16px;margin-top:12px">
+<svg width="88" height="88" viewBox="0 0 88 88">
+<g transform="rotate(-90 44 44)">
+<circle cx="44" cy="44" r="32" fill="none" stroke="#B5555A" stroke-width="11" stroke-dasharray="64.3 201" stroke-dashoffset="0"></circle>
+<circle cx="44" cy="44" r="32" fill="none" stroke="#BC7A4C" stroke-width="11" stroke-dasharray="44.2 201" stroke-dashoffset="-64.3"></circle>
+<circle cx="44" cy="44" r="32" fill="none" stroke="#BFA054" stroke-width="11" stroke-dasharray="28.1 201" stroke-dashoffset="-108.5"></circle>
+<circle cx="44" cy="44" r="32" fill="none" stroke="#ABA25A" stroke-width="11" stroke-dasharray="20.1 201" stroke-dashoffset="-136.6"></circle>
+<circle cx="44" cy="44" r="32" fill="none" stroke="#93A85E" stroke-width="11" stroke-dasharray="16.1 201" stroke-dashoffset="-156.7"></circle>
+<circle cx="44" cy="44" r="32" fill="none" stroke="#6E9A5E" stroke-width="11" stroke-dasharray="14.1 201" stroke-dashoffset="-172.8"></circle>
+<circle cx="44" cy="44" r="32" fill="none" stroke="#7C8590" stroke-width="11" stroke-dasharray="14.2 201" stroke-dashoffset="-186.9"></circle>
+</g>
+<text x="44" y="42" text-anchor="middle" fill="#E8F1F3" font-size="11" font-weight="500" font-family="Roboto">R$ 3.240</text>
+<text x="44" y="54" text-anchor="middle" fill="#7E959C" font-size="8.5" font-family="Roboto">julho</text>
+</svg>
+<div style="display:flex;flex-direction:column;gap:6px;font-size:11.5px;color:#B8CCD1">
+<div style="display:flex;align-items:center;gap:7px"><span style="width:8px;height:8px;border-radius:50%;background:#B5555A"></span>Mercado · 32% · R$ 1.036,80</div>
+<div style="display:flex;align-items:center;gap:7px"><span style="width:8px;height:8px;border-radius:50%;background:#BC7A4C"></span>Restaurantes · 22% · R$ 712,80</div>
+<div style="display:flex;align-items:center;gap:7px"><span style="width:8px;height:8px;border-radius:50%;background:#BFA054"></span>Transporte · 14% · R$ 453,60</div>
+<div style="font-size:10.5px;color:#7E959C">ver tudo em Insights →</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div style="background:#0E1A20;border-top:1px solid #1D3038;display:flex;align-items:center;justify-content:space-between;padding:8px 16px 10px">
+<div style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#3FCFD9;width:62px;font-size:10.5px"><svg width="21" height="21" viewBox="0 0 24 24"><path d="M12 3.2 3.5 10.4V21h6.2v-6h4.6v6h6.2V10.4Z" fill="currentColor"></path></svg><span>Início</span></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#7E959C;width:62px;font-size:10.5px"><svg width="21" height="21" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="2.4" rx="1.2" fill="currentColor"></rect><rect x="4" y="10.8" width="16" height="2.4" rx="1.2" fill="currentColor"></rect><rect x="4" y="16.6" width="10" height="2.4" rx="1.2" fill="currentColor"></rect></svg><span>Transações</span></div>
+<div style="width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,#0A8AA0,#03384A);display:flex;align-items:center;justify-content:center;margin-top:-26px;border:4px solid #0A1216;box-shadow:0 6px 16px rgba(10,138,160,.4)"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6Z" fill="#F4F6F5"></path></svg></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#7E959C;width:62px;font-size:10.5px"><svg width="21" height="21" viewBox="0 0 24 24"><circle cx="8.2" cy="8.5" r="3.4" fill="currentColor"></circle><circle cx="16.6" cy="9" r="2.6" fill="currentColor" opacity=".55"></circle><path d="M3.2 19c.5-3.1 2.6-4.9 5-4.9s4.5 1.8 5 4.9Z" fill="currentColor"></path><path d="M14.4 19c.3-1.9 1.3-3.3 2.2-3.3 1.7 0 3.1 1.4 3.5 3.3Z" fill="currentColor" opacity=".55"></path></svg><span>Divisões</span></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#7E959C;width:62px;font-size:10.5px"><svg width="21" height="21" viewBox="0 0 24 24"><rect x="4.5" y="12" width="3.6" height="7.5" rx="1" fill="currentColor"></rect><rect x="10.2" y="7.5" width="3.6" height="12" rx="1" fill="currentColor"></rect><rect x="15.9" y="4" width="3.6" height="15.5" rx="1" fill="currentColor"></rect></svg><span>Insights</span></div>
+</div>
+</div>
+</div>
+<div class="screen" data-id="1b" data-label="Home v2 — lista + PF/PJ">
+<div style="height:100%;display:flex;flex-direction:column;background:#0A1216;color:#E8F1F3;font-family:Roboto,system-ui,sans-serif">
+<div style="flex:1;overflow:hidden">
+<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 18px 0">
+<span style="font-size:20px;font-weight:500">Início</span>
+<span style="color:#B8CCD1;font-size:20px;font-weight:700;letter-spacing:1px">⋮</span>
+</div>
+<div style="display:flex;border-bottom:1px solid #1D3038;margin-top:8px">
+<div style="flex:1;text-align:center;padding:10px 0 9px;font-size:13.5px;font-weight:500;color:#3FCFD9;border-bottom:2px solid #3FCFD9">Pessoal</div>
+<div style="flex:1;text-align:center;padding:10px 0 9px;font-size:13.5px;color:#7E959C">Empresa</div>
+</div>
+<div style="padding:16px 18px 0;text-align:center">
+<div style="font-size:12.5px;color:#7E959C">Saldo total · <span style="color:#3FCFD9">BRL ▾</span></div>
+<div style="font-size:36px;font-weight:500;letter-spacing:-.5px;margin-top:2px">R$ 11.559,05</div>
+<div style="font-size:11.5px;color:#7E959C;margin-top:2px">não incluído: R$ 3.500,00</div>
+</div>
+<div style="padding:16px 18px 0">
+<div style="font-size:13px;font-weight:500;color:#B8CCD1;margin-bottom:8px">Bancos e metas</div>
+<div style="background:#122026;border:1px solid #1D3038;border-radius:16px">
+<div style="display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid #1D3038">
+<div style="width:26px;height:26px;border-radius:8px;background:#820AD1;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">N</div>
+<div style="flex:1"><div style="font-size:13.5px">Nubank</div><div style="font-size:11px;color:#7E959C">2 cartões de crédito</div></div>
+<span style="font-size:13.5px;font-weight:500">R$ 4.820,45</span><span style="color:#7E959C">›</span>
+</div>
+<div style="display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid #1D3038">
+<div style="width:26px;height:26px;border-radius:8px;background:#9FE870;color:#163300;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">W</div>
+<div style="flex:1"><div style="font-size:13.5px">Wise</div><div style="font-size:11px;color:#7E959C">USD · $ 812,00</div></div>
+<span style="font-size:13.5px;font-weight:500">≈ R$ 4.428,60</span><span style="color:#7E959C">›</span>
+</div>
+<div style="display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid #1D3038">
+<div style="width:26px;height:26px;border-radius:8px;background:#EC7000;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">I</div>
+<div style="flex:1"><div style="font-size:13.5px">Itaú</div><div style="font-size:11px;color:#7E959C">rendendo 0,9%/mês</div></div>
+<span style="font-size:13.5px;font-weight:500">R$ 2.130,00</span><span style="color:#7E959C">›</span>
+</div>
+<div style="display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid #1D3038">
+<div style="width:26px;height:26px;border-radius:8px;background:#182E36;color:#3FCFD9;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">C</div>
+<div style="flex:1"><div style="font-size:13.5px">Carteira</div><div style="font-size:11px;color:#7E959C">dinheiro em espécie</div></div>
+<span style="font-size:13.5px;font-weight:500">R$ 180,00</span><span style="color:#7E959C">›</span>
+</div>
+<div style="display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid #1D3038">
+<div style="width:26px;height:26px;border-radius:8px;background:#123038;color:#3FCFD9;display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 8 8h-8Z" fill="currentColor"></path></svg></div>
+<div style="flex:1"><div style="font-size:13.5px">Reserva de emergência</div>
+<div style="height:4px;border-radius:999px;background:#182E36;margin-top:5px;width:150px"><div style="width:16%;height:100%;border-radius:999px;background:#3FCFD9"></div></div>
+</div>
+<div style="text-align:right"><div style="font-size:13.5px;font-weight:500">R$ 3.500,00</div><div style="font-size:10.5px;color:#7E959C">fora do total</div></div>
+</div>
+<div style="display:flex;align-items:center;gap:12px;padding:11px 14px">
+<div style="width:26px;height:26px;border-radius:8px;background:#123038;color:#3FCFD9;display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24"><path d="M12 3 4 9v12h16V9Z" fill="currentColor"></path></svg></div>
+<div style="flex:1"><div style="font-size:13.5px">Viagem Chile</div>
+<div style="height:4px;border-radius:999px;background:#182E36;margin-top:5px;width:150px"><div style="width:14%;height:100%;border-radius:999px;background:#3FCFD9"></div></div>
+</div>
+<div style="text-align:right"><div style="font-size:13.5px;font-weight:500">R$ 1.150,00</div><div style="font-size:10.5px;color:#7E959C">de R$ 8.000</div></div>
+</div>
+</div>
+</div>
+<div style="padding:14px 18px 0">
+<div style="background:#122026;border:1px solid #1D3038;border-radius:16px;padding:14px">
+<div style="display:flex;justify-content:space-between;align-items:baseline">
+<span style="font-size:13px;font-weight:500;color:#B8CCD1">Orçamento de julho</span>
+<span style="font-size:11px;color:#E06B6B;font-weight:500">excedido em R$ 640,00</span>
+</div>
+<div style="position:relative;height:10px;border-radius:999px;background:#182E36;margin-top:10px">
+<div style="position:absolute;left:0;top:0;width:55.2%;height:100%;border-radius:999px;background:#E06B6B"></div>
+<div style="position:absolute;left:47.6%;top:-3px;width:2px;height:16px;background:#B8CCD1;border-radius:1px"></div>
+</div>
+<div style="display:flex;justify-content:space-between;margin-top:6px;font-size:11px;color:#7E959C">
+<span>gasto R$ 4.640,00</span><span>orçamento R$ 4.000,00</span><span>renda R$ 8.400,00</span>
+</div>
+<div style="font-size:10.5px;color:#7E959C;margin-top:4px">escala estendida até a renda · marca do orçamento visível</div>
+</div>
+</div>
+<div style="padding:14px 18px 16px">
+<div style="display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px dashed #1D3038;border-radius:14px;color:#7E959C;font-size:12px">Próximos 2 dias — nada a pagar. A lista fica aqui embaixo quando vazia.</div>
+</div>
+</div>
+<div style="background:#0E1A20;border-top:1px solid #1D3038;display:flex;align-items:center;justify-content:space-between;padding:8px 16px 10px">
+<div style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#3FCFD9;width:62px;font-size:10.5px"><svg width="21" height="21" viewBox="0 0 24 24"><path d="M12 3.2 3.5 10.4V21h6.2v-6h4.6v6h6.2V10.4Z" fill="currentColor"></path></svg><span>Início</span></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#7E959C;width:62px;font-size:10.5px"><svg width="21" height="21" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="2.4" rx="1.2" fill="currentColor"></rect><rect x="4" y="10.8" width="16" height="2.4" rx="1.2" fill="currentColor"></rect><rect x="4" y="16.6" width="10" height="2.4" rx="1.2" fill="currentColor"></rect></svg><span>Transações</span></div>
+<div style="width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,#0A8AA0,#03384A);display:flex;align-items:center;justify-content:center;margin-top:-26px;border:4px solid #0A1216;box-shadow:0 6px 16px rgba(10,138,160,.4)"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6Z" fill="#F4F6F5"></path></svg></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#7E959C;width:62px;font-size:10.5px"><svg width="21" height="21" viewBox="0 0 24 24"><circle cx="8.2" cy="8.5" r="3.4" fill="currentColor"></circle><circle cx="16.6" cy="9" r="2.6" fill="currentColor" opacity=".55"></circle><path d="M3.2 19c.5-3.1 2.6-4.9 5-4.9s4.5 1.8 5 4.9Z" fill="currentColor"></path><path d="M14.4 19c.3-1.9 1.3-3.3 2.2-3.3 1.7 0 3.1 1.4 3.5 3.3Z" fill="currentColor" opacity=".55"></path></svg><span>Divisões</span></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#7E959C;width:62px;font-size:10.5px"><svg width="21" height="21" viewBox="0 0 24 24"><rect x="4.5" y="12" width="3.6" height="7.5" rx="1" fill="currentColor"></rect><rect x="10.2" y="7.5" width="3.6" height="12" rx="1" fill="currentColor"></rect><rect x="15.9" y="4" width="3.6" height="15.5" rx="1" fill="currentColor"></rect></svg><span>Insights</span></div>
+</div>
+</div>
+</div>
+<div class="screen" data-id="1c" data-label="Adicionar — despesa">
+<div style="height:100%;display:flex;flex-direction:column;background:#0A1216;color:#E8F1F3;font-family:Roboto,system-ui,sans-serif">
+<div style="flex:1;background:linear-gradient(rgba(10,18,22,.55),rgba(10,18,22,.9));padding:12px 18px">
+<div style="opacity:.3"><div style="font-size:12.5px;color:#7E959C">Saldo total</div><div style="font-size:28px;font-weight:500">R$ 11.559,05</div></div>
+</div>
+<div style="background:#122026;border-radius:24px 24px 0 0;border:1px solid #1D3038;border-bottom:none;padding:10px 18px 18px;display:flex;flex-direction:column;gap:13px">
+<div style="width:32px;height:4px;border-radius:999px;background:#1D3038;margin:0 auto"></div>
+<div style="display:flex;border:1px solid #1D3038;border-radius:999px;overflow:hidden">
+<div style="flex:1;text-align:center;padding:9px 0;font-size:13px;font-weight:500;background:#123038;color:#3FCFD9">Despesa</div>
+<div style="flex:1;text-align:center;padding:9px 0;font-size:13px;color:#B8CCD1;border-left:1px solid #1D3038">Crédito</div>
+<div style="flex:1;text-align:center;padding:9px 0;font-size:13px;color:#B8CCD1;border-left:1px solid #1D3038">Transferência</div>
+</div>
+<div>
+<div style="font-size:11px;color:#7E959C">Valor</div>
+<div style="display:flex;align-items:baseline;gap:2px"><span style="font-size:18px;color:#7E959C">R$</span><span style="font-size:34px;font-weight:500">86,40</span><span style="display:inline-block;width:2px;height:30px;background:#3FCFD9;border-radius:1px;margin-left:2px"></span></div>
+</div>
+<div>
+<div style="font-size:11px;color:#7E959C;margin-bottom:6px">Banco</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<span style="padding:7px 13px;border-radius:999px;font-size:12.5px;background:#123038;border:1px solid #0A8AA0;color:#3FCFD9;font-weight:500">Nubank</span>
+<span style="padding:7px 13px;border-radius:999px;font-size:12.5px;border:1px solid #1D3038;color:#B8CCD1">Itaú</span>
+<span style="padding:7px 13px;border-radius:999px;font-size:12.5px;border:1px solid #1D3038;color:#B8CCD1">Wise</span>
+<span style="padding:7px 13px;border-radius:999px;font-size:12.5px;border:1px solid #1D3038;color:#B8CCD1">Carteira</span>
+</div>
+</div>
+<div>
+<div style="font-size:11px;color:#7E959C;margin-bottom:6px">Método · só os habilitados no banco</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<span style="padding:7px 13px;border-radius:999px;font-size:12.5px;background:#123038;border:1px solid #0A8AA0;color:#3FCFD9;font-weight:500">Cartão de crédito</span>
+<span style="padding:7px 13px;border-radius:999px;font-size:12.5px;border:1px solid #1D3038;color:#B8CCD1">Débito</span>
+<span style="padding:7px 13px;border-radius:999px;font-size:12.5px;border:1px solid #1D3038;color:#B8CCD1">Pix</span>
+<span style="padding:7px 13px;border-radius:999px;font-size:12.5px;background:#123038;border:1px solid #1D3038;color:#3FCFD9">Ultravioleta ·· 4412</span>
+</div>
+</div>
+<div>
+<div style="font-size:11px;color:#7E959C;margin-bottom:6px">Categoria</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<span style="display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;font-size:12.5px;background:#123038;border:1px solid #0A8AA0;color:#3FCFD9;font-weight:500"><span style="width:8px;height:8px;border-radius:50%;background:#B5555A"></span>Mercado<span style="font-size:9px;padding:1px 5px;border-radius:999px;background:#0A8AA0;color:#F4F6F5">auto</span></span>
+<span style="display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;font-size:12.5px;border:1px solid #1D3038;color:#B8CCD1"><span style="width:8px;height:8px;border-radius:50%;background:#BC7A4C"></span>Restaurantes</span>
+<span style="display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;font-size:12.5px;border:1px solid #1D3038;color:#B8CCD1"><span style="width:8px;height:8px;border-radius:50%;background:#BFA054"></span>Transporte</span>
+<span style="padding:7px 13px;border-radius:999px;font-size:12.5px;border:1px solid #1D3038;color:#7E959C">…</span>
+</div>
+</div>
+<div style="display:flex;gap:10px">
+<div style="flex:1">
+<div style="font-size:11px;color:#7E959C;margin-bottom:5px">Data</div>
+<div style="background:#0A1216;border:1px solid #1D3038;border-radius:12px;padding:10px 12px;font-size:13.5px">Hoje, 18 jul</div>
+</div>
+<div style="flex:1.4">
+<div style="font-size:11px;color:#7E959C;margin-bottom:5px">Destino</div>
+<div style="background:#0A1216;border:1px solid #0A8AA0;border-radius:12px;padding:10px 12px;font-size:13.5px">Pão de Açúcar</div>
+<div style="font-size:10px;color:#3FCFD9;margin-top:3px">regra: Mercado pré-selecionado</div>
+</div>
+</div>
+<div style="background:#0A1216;border:1px solid #1D3038;border-radius:12px;padding:10px 12px;font-size:13.5px;color:#7E959C">Descrição (opcional)</div>
+<div style="display:flex;align-items:center;justify-content:space-between;padding:2px 2px 0;font-size:13px;color:#B8CCD1">
+<span>Mais opções — parcelas, taxas, dividir, recorrência</span><span style="color:#7E959C">▾</span>
+</div>
+<div style="height:48px;border-radius:999px;background:#0A8AA0;color:#F4F6F5;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:500">Salvar</div>
+</div>
+</div>
+</div>
+<div class="screen" data-id="1d" data-label="Adicionar — mais opções + divisão">
+<div style="height:100%;display:flex;flex-direction:column;background:#0A1216;color:#E8F1F3;font-family:Roboto,system-ui,sans-serif">
+<div style="background:#122026;border-radius:24px 24px 0 0;border:1px solid #1D3038;border-bottom:none;padding:10px 18px 18px;display:flex;flex-direction:column;gap:12px;margin-top:14px;flex:1;overflow:hidden">
+<div style="width:32px;height:4px;border-radius:999px;background:#1D3038;margin:0 auto"></div>
+<div>
+<div style="font-size:11px;color:#7E959C">Despesa · Nubank · Ultravioleta ·· 4412</div>
+<div style="display:flex;align-items:baseline;gap:2px"><span style="font-size:16px;color:#7E959C">R$</span><span style="font-size:30px;font-weight:500">850,00</span></div>
+<div style="font-size:12px;color:#3FCFD9;margin-top:1px">a receber: R$ 566,67</div>
+</div>
+<div style="background:#0A1216;border:1px solid #1D3038;border-radius:14px;padding:12px">
+<div style="display:flex;align-items:center;justify-content:space-between">
+<span style="font-size:13px;font-weight:500">Parcelamento</span>
+<span style="width:36px;height:20px;border-radius:999px;background:#0A8AA0;position:relative;display:inline-block"><span style="position:absolute;right:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#F4F6F5"></span></span>
+</div>
+<div style="display:flex;align-items:center;gap:12px;margin-top:10px">
+<span style="width:30px;height:30px;border-radius:50%;border:1px solid #1D3038;color:#B8CCD1;display:inline-flex;align-items:center;justify-content:center;font-size:16px">−</span>
+<span style="font-size:14px;font-weight:500">10×</span>
+<span style="width:30px;height:30px;border-radius:50%;border:1px solid #1D3038;color:#B8CCD1;display:inline-flex;align-items:center;justify-content:center;font-size:16px">+</span>
+<span style="font-size:12.5px;color:#B8CCD1">de R$ 86,20</span>
+</div>
+<div style="font-size:11px;color:#E0A24B;margin-top:8px">10 × 86,20 = R$ 862,00 → + R$ 12,00 lançado como transação de taxa</div>
+<div style="display:flex;align-items:center;gap:10px;margin-top:8px;font-size:12px;color:#B8CCD1">Já pagas: <span style="font-weight:500;color:#E8F1F3">2</span><span style="font-size:10.5px;color:#7E959C">entram no histórico como revisão pendente</span></div>
+</div>
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:#B8CCD1">
+<span style="display:inline-flex;align-items:center;gap:6px">Tributável <span style="width:32px;height:18px;border-radius:999px;background:#0A8AA0;position:relative;display:inline-block"><span style="position:absolute;right:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#F4F6F5"></span></span></span>
+<span style="display:inline-flex;align-items:center;gap:6px">Dedutível IRPF <span style="width:32px;height:18px;border-radius:999px;background:#182E36;position:relative;display:inline-block"><span style="position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#7E959C"></span></span></span>
+<span style="display:inline-flex;border:1px solid #1D3038;border-radius:999px;overflow:hidden;font-size:11.5px"><span style="padding:4px 12px;background:#123038;color:#3FCFD9;font-weight:500">PF</span><span style="padding:4px 12px;color:#B8CCD1;border-left:1px solid #1D3038">PJ</span></span>
+</div>
+<div style="display:flex;gap:8px">
+<span style="flex:1;text-align:center;padding:9px 0;border-radius:999px;border:1px solid #1D3038;color:#B8CCD1;font-size:12.5px">Anexar recibo</span>
+<span style="flex:1;text-align:center;padding:9px 0;border-radius:999px;border:1px solid #1D3038;color:#B8CCD1;font-size:12.5px">Escanear com IA</span>
+</div>
+<div style="background:#0A1216;border:1px solid #1D3038;border-radius:14px;padding:12px">
+<div style="font-size:13px;font-weight:500;margin-bottom:8px">Dividir conta</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<span style="padding:6px 12px;border-radius:999px;font-size:12px;background:#123038;border:1px solid #0A8AA0;color:#3FCFD9">Você</span>
+<span style="padding:6px 12px;border-radius:999px;font-size:12px;background:#123038;border:1px solid #0A8AA0;color:#3FCFD9">Fernando</span>
+<span style="padding:6px 12px;border-radius:999px;font-size:12px;background:#123038;border:1px solid #0A8AA0;color:#3FCFD9">Maria</span>
+<span style="padding:6px 12px;border-radius:999px;font-size:12px;border:1px solid #1D3038;color:#7E959C">+ pessoa</span>
+</div>
+<div style="display:flex;border:1px solid #1D3038;border-radius:999px;overflow:hidden;margin-top:10px;font-size:12px">
+<span style="flex:1;text-align:center;padding:6px 0;background:#123038;color:#3FCFD9;font-weight:500">Igual</span>
+<span style="flex:1;text-align:center;padding:6px 0;color:#B8CCD1;border-left:1px solid #1D3038">%</span>
+<span style="flex:1;text-align:center;padding:6px 0;color:#B8CCD1;border-left:1px solid #1D3038">Personalizado</span>
+</div>
+<div style="display:flex;justify-content:space-between;margin-top:10px;font-size:12px;color:#B8CCD1">
+<span>Você R$ 283,33</span><span>Fernando R$ 283,33</span><span>Maria R$ 283,34</span>
+</div>
+<div style="font-size:11px;color:#7E959C;margin-top:8px">pago por: <span style="color:#3FCFD9">Você ▾</span> · no orçamento conta só a sua parte</div>
+<div style="font-size:10.5px;color:#7E959C;margin-top:4px">Fernando e Maria receberão um e-mail com os valores</div>
+</div>
+<div style="display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#B8CCD1"><span>Tornar recorrente</span><span style="color:#7E959C">▸</span></div>
+<div style="height:48px;border-radius:999px;background:#0A8AA0;color:#F4F6F5;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:500">Salvar</div>
+</div>
+</div>
+</div>
+<div class="screen" data-id="1e" data-label="Histórico de transações">
+<div style="height:100%;display:flex;flex-direction:column;background:#0A1216;color:#E8F1F3;font-family:Roboto,system-ui,sans-serif">
+<div style="flex:1;overflow:hidden">
+<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 18px 0">
+<span style="font-size:20px;font-weight:500">Transações</span>
+<span style="color:#B8CCD1;font-size:20px;font-weight:700;letter-spacing:1px">⋮</span>
+</div>
+<div style="display:flex;border-bottom:1px solid #1D3038;margin-top:8px">
+<div style="flex:1;text-align:center;padding:10px 0 9px;font-size:13px;font-weight:500;color:#3FCFD9;border-bottom:2px solid #3FCFD9">Todas</div>
+<div style="flex:1;text-align:center;padding:10px 0 9px;font-size:13px;color:#7E959C">Recorrências</div>
+<div style="flex:1;text-align:center;padding:10px 0 9px;font-size:13px;color:#7E959C;display:flex;align-items:center;justify-content:center;gap:6px">Revisão<span style="min-width:16px;height:16px;border-radius:999px;background:#E0A24B;color:#052229;font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;padding:0 4px">6</span></div>
+</div>
+<div style="display:flex;gap:8px;align-items:center;padding:10px 18px 0;flex-wrap:wrap">
+<span style="padding:5px 11px;border-radius:999px;font-size:11.5px;background:#123038;border:1px solid #0A8AA0;color:#3FCFD9">Nubank ✕</span>
+<span style="padding:5px 11px;border-radius:999px;font-size:11.5px;background:#123038;border:1px solid #0A8AA0;color:#3FCFD9">jul 2026 ✕</span>
+<span style="padding:5px 11px;border-radius:999px;font-size:11.5px;border:1px solid #1D3038;color:#B8CCD1">Filtrar ▾</span>
+<span style="padding:5px 11px;border-radius:999px;font-size:11.5px;border:1px solid #1D3038;color:#B8CCD1">Data ↓</span>
+</div>
+<div style="padding:12px 18px 0;font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:#7E959C">Seg · 20 jul</div>
+<div style="padding:0 18px">
+<div style="display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #16242C">
+<span style="width:9px;height:9px;border-radius:50%;background:#5C6DA0"></span>
+<div style="flex:1"><div style="font-size:13.5px">Parcela 6/10 · Notebook Dell</div><div style="font-size:11px;color:#7E959C">Nubank · crédito · não conta no saldo</div></div>
+<div style="text-align:right"><div style="font-size:13.5px;font-weight:500">−R$ 300,00</div><span style="font-size:9.5px;padding:2px 7px;border-radius:999px;background:#182E36;color:#B8CCD1">agendada</span></div>
+</div>
+</div>
+<div style="padding:12px 18px 0;font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:#7E959C">Hoje · 18 jul</div>
+<div style="padding:0 18px">
+<div style="display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #16242C">
+<span style="width:9px;height:9px;border-radius:50%;background:#B5555A"></span>
+<div style="flex:1"><div style="font-size:13.5px">Pão de Açúcar</div><div style="font-size:11px;color:#7E959C">Nubank · crédito · Mercado</div></div>
+<div style="font-size:13.5px;font-weight:500">−R$ 86,40</div>
+</div>
+<div style="display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #16242C">
+<span style="width:9px;height:9px;border-radius:50%;background:#ABA25A"></span>
+<div style="flex:1"><div style="font-size:13.5px">Netflix</div><div style="font-size:11px;color:#7E959C">Itaú · pix · Assinaturas</div></div>
+<div style="text-align:right"><div style="font-size:13.5px;font-weight:500">−R$ 55,90</div></div>
+<span style="padding:5px 12px;border-radius:999px;background:#123038;color:#3FCFD9;font-size:11px;font-weight:500">Confirmar</span>
+</div>
+<div style="display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #16242C">
+<span style="width:9px;height:9px;border-radius:50%;background:#BC7A4C"></span>
+<div style="flex:1"><div style="font-size:13.5px">Posto Shell</div><div style="font-size:11px;color:#7E959C">Nubank · crédito · via notificação</div></div>
+<div style="text-align:right"><div style="font-size:13.5px;font-weight:500">−R$ 250,00</div><span style="font-size:9.5px;padding:2px 7px;border-radius:999px;background:#3A2D14;color:#E0A24B">revisão</span></div>
+</div>
+</div>
+<div style="padding:12px 18px 0;font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:#7E959C">Ontem · 17 jul</div>
+<div style="padding:0 18px 14px">
+<div style="display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #16242C">
+<span style="width:20px;height:20px;border-radius:6px;background:#123038;color:#3FCFD9;display:inline-flex;align-items:center;justify-content:center;font-size:12px">⇄</span>
+<div style="flex:1"><div style="font-size:13.5px">Transferência → Wise</div><div style="font-size:11px;color:#7E959C">Nubank · pix · par vinculado</div></div>
+<div style="font-size:13.5px;font-weight:500">−R$ 2.000,00</div>
+</div>
+<div style="display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #16242C">
+<span style="width:9px;height:9px;border-radius:50%;background:#569878"></span>
+<div style="flex:1"><div style="font-size:13.5px">Salário · ACME Ltda</div><div style="font-size:11px;color:#7E959C">Itaú · pix · Salário</div></div>
+<div style="font-size:13.5px;font-weight:500;color:#3FCFD9">+R$ 8.400,00</div>
+</div>
+<div style="display:flex;align-items:center;gap:12px;padding:11px 0;opacity:.55">
+<span style="width:9px;height:9px;border-radius:50%;background:#B5555A"></span>
+<div style="flex:1"><div style="font-size:13.5px;text-decoration:line-through">Mercado Extra</div><div style="font-size:11px;color:#7E959C">excluída — toque para restaurar ou apagar</div></div>
+<div style="font-size:13.5px;font-weight:500;text-decoration:line-through">−R$ 214,00</div>
+</div>
+<div style="font-size:10.5px;color:#7E959C;padding-top:6px">deslize para a esquerda para excluir · desfazer no aviso</div>
+</div>
+</div>
+<div style="background:#0E1A20;border-top:1px solid #1D3038;display:flex;align-items:center;justify-content:space-between;padding:8px 16px 10px">
+<div style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#7E959C;width:62px;font-size:10.5px"><svg width="21" height="21" viewBox="0 0 24 24"><path d="M12 3.2 3.5 10.4V21h6.2v-6h4.6v6h6.2V10.4Z" fill="currentColor"></path></svg><span>Início</span></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#3FCFD9;width:62px;font-size:10.5px"><svg width="21" height="21" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="2.4" rx="1.2" fill="currentColor"></rect><rect x="4" y="10.8" width="16" height="2.4" rx="1.2" fill="currentColor"></rect><rect x="4" y="16.6" width="10" height="2.4" rx="1.2" fill="currentColor"></rect></svg><span>Transações</span></div>
+<div style="width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,#0A8AA0,#03384A);display:flex;align-items:center;justify-content:center;margin-top:-26px;border:4px solid #0A1216;box-shadow:0 6px 16px rgba(10,138,160,.4)"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6Z" fill="#F4F6F5"></path></svg></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#7E959C;width:62px;font-size:10.5px"><svg width="21" height="21" viewBox="0 0 24 24"><circle cx="8.2" cy="8.5" r="3.4" fill="currentColor"></circle><circle cx="16.6" cy="9" r="2.6" fill="currentColor" opacity=".55"></circle><path d="M3.2 19c.5-3.1 2.6-4.9 5-4.9s4.5 1.8 5 4.9Z" fill="currentColor"></path><path d="M14.4 19c.3-1.9 1.3-3.3 2.2-3.3 1.7 0 3.1 1.4 3.5 3.3Z" fill="currentColor" opacity=".55"></path></svg><span>Divisões</span></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#7E959C;width:62px;font-size:10.5px"><svg width="21" height="21" viewBox="0 0 24 24"><rect x="4.5" y="12" width="3.6" height="7.5" rx="1" fill="currentColor"></rect><rect x="10.2" y="7.5" width="3.6" height="12" rx="1" fill="currentColor"></rect><rect x="15.9" y="4" width="3.6" height="15.5" rx="1" fill="currentColor"></rect></svg><span>Insights</span></div>
+</div>
+</div>
+</div>
+<div class="screen" data-id="1f" data-label="Revisão pendente">
+<div style="height:100%;display:flex;flex-direction:column;background:#0A1216;color:#E8F1F3;font-family:Roboto,system-ui,sans-serif">
+<div style="flex:1;overflow:hidden">
+<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 18px 0">
+<span style="font-size:20px;font-weight:500">Transações</span>
+<span style="color:#B8CCD1;font-size:20px;font-weight:700;letter-spacing:1px">⋮</span>
+</div>
+<div style="display:flex;border-bottom:1px solid #1D3038;margin-top:8px">
+<div style="flex:1;text-align:center;padding:10px 0 9px;font-size:13px;color:#7E959C">Todas</div>
+<div style="flex:1;text-align:center;padding:10px 0 9px;font-size:13px;color:#7E959C">Recorrências</div>
+<div style="flex:1;text-align:center;padding:10px 0 9px;font-size:13px;font-weight:500;color:#3FCFD9;border-bottom:2px solid #3FCFD9;display:flex;align-items:center;justify-content:center;gap:6px">Revisão<span style="min-width:16px;height:16px;border-radius:999px;background:#E0A24B;color:#052229;font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;padding:0 4px">6</span></div>
+</div>
+<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 18px 0">
+<span style="font-size:12.5px;color:#B8CCD1">6 lançamentos aguardando</span>
+<span style="padding:6px 14px;border-radius:999px;border:1px solid #0A8AA0;color:#3FCFD9;font-size:12px;font-weight:500">Aprovar todas</span>
+</div>
+<div style="padding:10px 18px 0;display:flex;flex-direction:column;gap:10px">
+<div style="background:#122026;border:1px solid #1D3038;border-radius:14px;padding:12px 14px">
+<div style="display:flex;align-items:center;gap:12px">
+<span style="width:9px;height:9px;border-radius:50%;background:#BC7A4C"></span>
+<div style="flex:1"><div style="font-size:13.5px">iFood</div><div style="font-size:11px;color:#7E959C">palpite: Nubank Ultravioleta · Restaurantes</div><div style="font-size:10.5px;color:#7E959C">via notificação · hoje 09:12</div></div>
+<div style="font-size:13.5px;font-weight:500">−R$ 42,90</div>
+</div>
+<div style="display:flex;gap:8px;margin-top:10px">
+<span style="flex:1;text-align:center;padding:7px 0;border-radius:999px;background:#0A8AA0;color:#F4F6F5;font-size:12px;font-weight:500">Aprovar</span>
+<span style="flex:1;text-align:center;padding:7px 0;border-radius:999px;border:1px solid #1D3038;color:#B8CCD1;font-size:12px">Editar</span>
+</div>
+</div>
+<div style="background:#122026;border:1px solid #1D3038;border-radius:14px;padding:12px 14px">
+<div style="display:flex;align-items:center;gap:12px">
+<span style="width:9px;height:9px;border-radius:50%;background:#BFA054"></span>
+<div style="flex:1"><div style="font-size:13.5px">Uber</div><div style="font-size:11px;color:#7E959C">palpite: Nubank Ultravioleta · Transporte</div><div style="font-size:10.5px;color:#7E959C">via notificação · hoje 08:41</div></div>
+<div style="font-size:13.5px;font-weight:500">−R$ 18,75</div>
+</div>
+<div style="display:flex;gap:8px;margin-top:10px">
+<span style="flex:1;text-align:center;padding:7px 0;border-radius:999px;background:#0A8AA0;color:#F4F6F5;font-size:12px;font-weight:500">Aprovar</span>
+<span style="flex:1;text-align:center;padding:7px 0;border-radius:999px;border:1px solid #1D3038;color:#B8CCD1;font-size:12px">Editar</span>
+</div>
+</div>
+<div style="background:#122026;border:1px solid #1D3038;border-radius:14px;padding:12px 14px">
+<div style="display:flex;align-items:center;gap:12px">
+<span style="width:9px;height:9px;border-radius:50%;background:#4E7CA0"></span>
+<div style="flex:1"><div style="font-size:13.5px">Farmácia São João</div><div style="font-size:11px;color:#7E959C">recibo escaneado · Farmácia</div><div style="font-size:10.5px;color:#7E959C">extraído por IA · ontem</div></div>
+<div style="font-size:13.5px;font-weight:500">−R$ 67,30</div>
+</div>
+<div style="display:flex;gap:8px;margin-top:10px">
+<span style="flex:1;text-align:center;padding:7px 0;border-radius:999px;background:#0A8AA0;color:#F4F6F5;font-size:12px;font-weight:500">Aprovar</span>
+<span style="flex:1;text-align:center;padding:7px 0;border-radius:999px;border:1px solid #1D3038;color:#B8CCD1;font-size:12px">Editar</span>
+</div>
+</div>
+<div style="background:#122026;border:1px solid #1D3038;border-radius:14px;padding:12px 14px">
+<div style="display:flex;align-items:center;gap:12px">
+<span style="width:9px;height:9px;border-radius:50%;background:#5C6DA0"></span>
+<div style="flex:1"><div style="font-size:13.5px">Parcela 2/10 · Notebook Dell</div><div style="font-size:11px;color:#7E959C">retroativa — parcela já paga antes do app</div></div>
+<div style="font-size:13.5px;font-weight:500">−R$ 300,00</div>
+</div>
+<div style="display:flex;gap:8px;margin-top:10px">
+<span style="flex:1;text-align:center;padding:7px 0;border-radius:999px;background:#0A8AA0;color:#F4F6F5;font-size:12px;font-weight:500">Aprovar</span>
+<span style="flex:1;text-align:center;padding:7px 0;border-radius:999px;border:1px solid #1D3038;color:#B8CCD1;font-size:12px">Editar</span>
+</div>
+</div>
+<div style="font-size:10.5px;color:#7E959C;text-align:center">deslize para rejeitar · contam no saldo até serem rejeitadas</div>
+</div>
+</div>
+<div style="background:#0E1A20;border-top:1px solid #1D3038;display:flex;align-items:center;justify-content:space-between;padding:8px 16px 10px">
+<div style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#7E959C;width:62px;font-size:10.5px"><svg width="21" height="21" viewBox="0 0 24 24"><path d="M12 3.2 3.5 10.4V21h6.2v-6h4.6v6h6.2V10.4Z" fill="currentColor"></path></svg><span>Início</span></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#3FCFD9;width:62px;font-size:10.5px"><svg width="21" height="21" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="2.4" rx="1.2" fill="currentColor"></rect><rect x="4" y="10.8" width="16" height="2.4" rx="1.2" fill="currentColor"></rect><rect x="4" y="16.6" width="10" height="2.4" rx="1.2" fill="currentColor"></rect></svg><span>Transações</span></div>
+<div style="width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,#0A8AA0,#03384A);display:flex;align-items:center;justify-content:center;margin-top:-26px;border:4px solid #0A1216;box-shadow:0 6px 16px rgba(10,138,160,.4)"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6Z" fill="#F4F6F5"></path></svg></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#7E959C;width:62px;font-size:10.5px"><svg width="21" height="21" viewBox="0 0 24 24"><circle cx="8.2" cy="8.5" r="3.4" fill="currentColor"></circle><circle cx="16.6" cy="9" r="2.6" fill="currentColor" opacity=".55"></circle><path d="M3.2 19c.5-3.1 2.6-4.9 5-4.9s4.5 1.8 5 4.9Z" fill="currentColor"></path><path d="M14.4 19c.3-1.9 1.3-3.3 2.2-3.3 1.7 0 3.1 1.4 3.5 3.3Z" fill="currentColor" opacity=".55"></path></svg><span>Divisões</span></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#7E959C;width:62px;font-size:10.5px"><svg width="21" height="21" viewBox="0 0 24 24"><rect x="4.5" y="12" width="3.6" height="7.5" rx="1" fill="currentColor"></rect><rect x="10.2" y="7.5" width="3.6" height="12" rx="1" fill="currentColor"></rect><rect x="15.9" y="4" width="3.6" height="15.5" rx="1" fill="currentColor"></rect></svg><span>Insights</span></div>
+</div>
+</div>
+</div>
+<div class="screen" data-id="1g" data-label="Página do cartão">
+<div style="height:100%;display:flex;flex-direction:column;background:#0A1216;color:#E8F1F3;font-family:Roboto,system-ui,sans-serif">
+<div style="flex:1;overflow:hidden">
+<div style="display:flex;align-items:center;gap:12px;padding:10px 18px 0">
+<span style="color:#B8CCD1;font-size:20px">‹</span>
+<span style="flex:1;font-size:18px;font-weight:500">Nubank Ultravioleta</span>
+<span style="color:#B8CCD1;font-size:20px;font-weight:700;letter-spacing:1px">⋮</span>
+</div>
+<div style="padding:14px 18px 0">
+<div style="background:#122026;border:1px solid #1D3038;border-radius:16px;padding:14px">
+<div style="display:flex;justify-content:space-between;align-items:baseline">
+<span style="font-size:12.5px;color:#7E959C">Limite disponível</span>
+<span style="font-size:11px;color:#3FCFD9">ajustar manualmente</span>
+</div>
+<div style="font-size:24px;font-weight:500;margin-top:2px">R$ 3.157,70 <span style="font-size:12.5px;color:#7E959C;font-weight:400">de R$ 8.000,00</span></div>
+<div style="height:8px;border-radius:999px;background:#182E36;margin-top:10px"><div style="width:39.5%;height:100%;border-radius:999px;background:linear-gradient(90deg,#0A8AA0,#3FCFD9)"></div></div>
+<div style="display:flex;flex-direction:column;gap:4px;margin-top:10px;font-size:11.5px;color:#B8CCD1">
+<div style="display:flex;justify-content:space-between"><span>Fatura aberta</span><span>−R$ 1.842,30</span></div>
+<div style="display:flex;justify-content:space-between"><span>Parcelas futuras agendadas</span><span>−R$ 3.000,00</span></div>
+<div style="font-size:10.5px;color:#7E959C">anuidade não afeta o limite · pagar a fatura libera só as compras do ciclo</div>
+</div>
+</div>
+</div>
+<div style="padding:12px 18px 0">
+<div style="background:#122026;border:1px solid #1D3038;border-radius:16px">
+<div style="display:flex;justify-content:space-between;align-items:baseline;padding:12px 14px;border-bottom:1px solid #1D3038">
+<div><div style="font-size:13px;font-weight:500">Fatura atual</div><div style="font-size:10.5px;color:#7E959C">fecha 24 jul · vence 31 jul</div></div>
+<span style="font-size:15px;font-weight:500">R$ 1.842,30</span>
+</div>
+<div style="display:flex;align-items:center;gap:12px;padding:9px 14px;border-bottom:1px solid #16242C">
+<span style="width:8px;height:8px;border-radius:50%;background:#B5555A"></span>
+<div style="flex:1;font-size:12.5px">Pão de Açúcar <span style="color:#7E959C;font-size:10.5px">18 jul</span></div>
+<span style="font-size:12.5px">R$ 86,40</span>
+</div>
+<div style="display:flex;align-items:center;gap:12px;padding:9px 14px;border-bottom:1px solid #16242C">
+<span style="width:8px;height:8px;border-radius:50%;background:#5C6DA0"></span>
+<div style="flex:1;font-size:12.5px">Parcela 5/10 · Notebook Dell <span style="color:#7E959C;font-size:10.5px">14 jul</span></div>
+<span style="font-size:12.5px">R$ 300,00</span>
+</div>
+<div style="display:flex;align-items:center;gap:12px;padding:9px 14px;border-bottom:1px solid #16242C">
+<span style="width:8px;height:8px;border-radius:50%;background:#BC7A4C"></span>
+<div style="flex:1;font-size:12.5px">iFood <span style="color:#7E959C;font-size:10.5px">12 jul</span></div>
+<span style="font-size:12.5px">R$ 42,90</span>
+</div>
+<div style="display:flex;align-items:center;gap:12px;padding:9px 14px;border-bottom:1px solid #16242C">
+<span style="width:8px;height:8px;border-radius:50%;background:#7C8590"></span>
+<div style="flex:1;font-size:12.5px">Anuidade <span style="color:#7E959C;font-size:10.5px">no fechamento · não afeta o limite</span></div>
+<span style="font-size:12.5px">R$ 35,00</span>
+</div>
+<div style="padding:12px 14px">
+<div style="height:46px;border-radius:999px;background:#0A8AA0;color:#F4F6F5;display:flex;align-items:center;justify-content:center;font-size:14.5px;font-weight:500">Pagar fatura</div>
+<div style="font-size:10.5px;color:#7E959C;text-align:center;margin-top:6px">pré-preenche uma despesa do banco Nubank — você pode trocar o banco</div>
+</div>
+</div>
+</div>
+<div style="padding:12px 18px 0">
+<div style="background:#122026;border:1px solid #1D3038;border-radius:16px">
+<div style="display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid #16242C">
+<div style="flex:1;font-size:12.5px;color:#B8CCD1">Junho <span style="font-size:10.5px;color:#7E959C">paga em 30 jun</span></div>
+<span style="font-size:12.5px;color:#7E959C">R$ 2.410,00</span><span style="color:#3FCFD9;font-size:13px">✓</span>
+</div>
+<div style="display:flex;align-items:center;gap:12px;padding:11px 14px">
+<div style="flex:1;font-size:12.5px;color:#B8CCD1">Maio <span style="font-size:10.5px;color:#7E959C">paga em 31 mai</span></div>
+<span style="font-size:12.5px;color:#7E959C">R$ 1.988,10</span><span style="color:#3FCFD9;font-size:13px">✓</span>
+</div>
+</div>
+</div>
+<div style="padding:12px 18px 16px">
+<div style="background:#122026;border:1px solid #1D3038;border-radius:16px;padding:12px 14px">
+<div style="font-size:12px;color:#7E959C;margin-bottom:8px">Detalhes do cartão (opcional)</div>
+<div style="display:flex;align-items:center;gap:10px">
+<span style="font-size:14px;letter-spacing:2px;flex:1">•••• •••• •••• 4412</span>
+<span style="padding:6px 14px;border-radius:999px;background:#123038;color:#3FCFD9;font-size:11.5px;font-weight:500">Copiar</span>
+</div>
+<div style="display:flex;gap:18px;margin-top:8px;font-size:12px;color:#B8CCD1"><span>Validade 08/29</span><span>CVV ••• <span style="color:#7E959C;font-size:10.5px">segurar para ver</span></span></div>
+<div style="font-size:10.5px;color:#7E959C;margin-top:6px">cópia some em 5 min · fora do histórico do Android</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="screen" data-id="1h" data-label="Grupo de parcelas">
+<div style="height:100%;display:flex;flex-direction:column;background:#0A1216;color:#E8F1F3;font-family:Roboto,system-ui,sans-serif;position:relative">
+<div style="flex:1;overflow:hidden">
+<div style="display:flex;align-items:center;gap:12px;padding:10px 18px 0">
+<span style="color:#B8CCD1;font-size:20px">‹</span>
+<span style="flex:1;font-size:18px;font-weight:500">Notebook Dell · 10×</span>
+</div>
+<div style="padding:14px 18px 0">
+<div style="background:#122026;border:1px solid #1D3038;border-radius:16px;padding:14px">
+<div style="display:flex;justify-content:space-between;align-items:baseline">
+<span style="font-size:14px;font-weight:500">4 de 10 pagas</span>
+<span style="font-size:11px;color:#7E959C">compra 14 mar 2026</span>
+</div>
+<div style="height:8px;border-radius:999px;background:#182E36;margin-top:10px"><div style="width:40%;height:100%;border-radius:999px;background:#3FCFD9"></div></div>
+<div style="font-size:11.5px;color:#7E959C;margin-top:8px">10× de R$ 300,00 · total R$ 3.000,00 · Nubank Ultravioleta</div>
+</div>
+</div>
+<div style="padding:12px 18px 0">
+<div style="background:#122026;border:1px solid #1D3038;border-radius:16px">
+<div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid #16242C">
+<span style="color:#3FCFD9;font-size:13px">✓</span><div style="flex:1;font-size:12.5px">Parcelas 1–4 <span style="color:#7E959C;font-size:10.5px">confirmadas · abr–jul</span></div><span style="font-size:12.5px;color:#7E959C">4 × R$ 300,00</span>
+</div>
+<div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid #16242C">
+<span style="width:8px;height:8px;border-radius:50%;background:#E0A24B"></span><div style="flex:1;font-size:12.5px">Parcela 5 <span style="color:#7E959C;font-size:10.5px">na fatura atual</span></div><span style="font-size:12.5px">R$ 300,00</span>
+</div>
+<div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid #16242C">
+<span style="width:8px;height:8px;border-radius:50%;background:#182E36;border:1px solid #1D3038"></span><div style="flex:1;font-size:12.5px">Parcela 6 <span style="color:#7E959C;font-size:10.5px">agendada · 14 ago</span></div><span style="font-size:12.5px;color:#B8CCD1">R$ 300,00</span>
+</div>
+<div style="display:flex;align-items:center;gap:12px;padding:10px 14px">
+<span style="width:8px;height:8px;border-radius:50%;background:#182E36;border:1px solid #1D3038"></span><div style="flex:1;font-size:12.5px">Parcelas 7–10 <span style="color:#7E959C;font-size:10.5px">agendadas · set–dez</span></div><span style="font-size:12.5px;color:#B8CCD1">4 × R$ 300,00</span>
+</div>
+</div>
+</div>
+<div style="padding:14px 18px 0">
+<div style="height:48px;border-radius:999px;background:#0A8AA0;color:#F4F6F5;display:flex;align-items:center;justify-content:center;font-size:14.5px;font-weight:500">Antecipar pagamento</div>
+<div style="text-align:center;margin-top:12px"><span style="font-size:12px;color:#E06B6B">Cancelar 5 parcelas futuras</span></div>
+</div>
+</div>
+<div style="position:absolute;inset:0;background:rgba(4,10,13,.6);display:flex;align-items:center;justify-content:center;padding:32px">
+<div style="background:#182E36;border:1px solid #1D3038;border-radius:20px;padding:20px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.5)">
+<div style="font-size:16px;font-weight:500">Antecipação registrada</div>
+<div style="font-size:12.5px;color:#B8CCD1;line-height:1.55;margin-top:8px">As 5 parcelas restantes foram substituídas por um pagamento único de <b>R$ 1.320,00</b> hoje.</div>
+<div style="margin-top:12px;padding:12px;border-radius:12px;background:#123038;color:#3FCFD9;font-size:14px;font-weight:500;text-align:center">Você economizou R$ 180,00</div>
+<div style="display:flex;justify-content:flex-end;margin-top:14px"><span style="padding:8px 18px;border-radius:999px;background:#0A8AA0;color:#F4F6F5;font-size:13px;font-weight:500">OK</span></div>
+</div>
+</div>
+</div>
+</div>
+<div class="screen" data-id="1i" data-label="Divisões">
+<div style="height:100%;display:flex;flex-direction:column;background:#0A1216;color:#E8F1F3;font-family:Roboto,system-ui,sans-serif">
+<div style="flex:1;overflow:hidden">
+<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 18px 0">
+<span style="font-size:20px;font-weight:500">Divisões</span>
+<span style="color:#B8CCD1;font-size:20px;font-weight:700;letter-spacing:1px">⋮</span>
+</div>
+<div style="padding:10px 18px 0;font-size:11px;color:#7E959C">dívidas simplificadas automaticamente · acerto sempre é decisão sua</div>
+<div style="padding:12px 18px 0;display:flex;flex-direction:column;gap:10px">
+<div style="background:#122026;border:1px solid #1D3038;border-radius:16px;padding:13px 14px;display:flex;align-items:center;gap:12px">
+<div style="width:38px;height:38px;border-radius:50%;background:#123038;color:#3FCFD9;font-size:15px;font-weight:500;display:flex;align-items:center;justify-content:center">F</div>
+<div style="flex:1"><div style="font-size:14px;font-weight:500">Fernando</div><div style="font-size:11.5px;color:#3FCFD9">te deve R$ 120,00</div></div>
+<span style="padding:7px 16px;border-radius:999px;background:#0A8AA0;color:#F4F6F5;font-size:12px;font-weight:500">Acertar</span>
+</div>
+<div style="background:#122026;border:1px solid #1D3038;border-radius:16px;padding:13px 14px;display:flex;align-items:center;gap:12px">
+<div style="width:38px;height:38px;border-radius:50%;background:#123038;color:#3FCFD9;font-size:15px;font-weight:500;display:flex;align-items:center;justify-content:center">M</div>
+<div style="flex:1"><div style="font-size:14px;font-weight:500">Maria</div><div style="font-size:11.5px;color:#E06B6B">você deve R$ 45,00</div></div>
+<span style="padding:7px 16px;border-radius:999px;border:1px solid #0A8AA0;color:#3FCFD9;font-size:12px;font-weight:500">Acertar</span>
+</div>
+<div style="background:#122026;border:1px solid #1D3038;border-radius:16px;padding:13px 14px;display:flex;align-items:center;gap:12px">
+<div style="width:38px;height:38px;border-radius:50%;background:#123038;color:#3FCFD9;font-size:15px;font-weight:500;display:flex;align-items:center;justify-content:center">L</div>
+<div style="flex:1"><div style="font-size:14px;font-weight:500">Lucas</div><div style="font-size:11.5px;color:#3FCFD9">te deve $ 30,00 <span style="color:#7E959C">USD · acerto na moeda da dívida</span></div></div>
+<span style="padding:7px 16px;border-radius:999px;background:#0A8AA0;color:#F4F6F5;font-size:12px;font-weight:500">Acertar</span>
+</div>
+<div style="background:#12262E;border:1px solid #1E93B8;border-radius:16px;padding:13px 14px">
+<div style="font-size:12.5px;color:#B8CCD1;line-height:1.5">Dívida entre terceiros: <b style="color:#E8F1F3">Maria deve Fernando R$ 10,00</b>. Você não faz parte — limpar não cria transação nem muda saldos.</div>
+<div style="display:flex;gap:8px;margin-top:10px">
+<span style="flex:1;text-align:center;padding:7px 0;border-radius:999px;background:#1E93B8;color:#F4F6F5;font-size:12px;font-weight:500">Limpar</span>
+<span style="flex:1;text-align:center;padding:7px 0;border-radius:999px;border:1px solid #1D3038;color:#B8CCD1;font-size:12px">Manter</span>
+</div>
+</div>
+<div style="font-size:10.5px;color:#7E959C;text-align:center;padding-top:2px">divida uma conta em "Mais opções" de qualquer despesa</div>
+</div>
+</div>
+<div style="background:#0E1A20;border-top:1px solid #1D3038;display:flex;align-items:center;justify-content:space-between;padding:8px 16px 10px">
+<div style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#7E959C;width:62px;font-size:10.5px"><svg width="21" height="21" viewBox="0 0 24 24"><path d="M12 3.2 3.5 10.4V21h6.2v-6h4.6v6h6.2V10.4Z" fill="currentColor"></path></svg><span>Início</span></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#7E959C;width:62px;font-size:10.5px"><svg width="21" height="21" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="2.4" rx="1.2" fill="currentColor"></rect><rect x="4" y="10.8" width="16" height="2.4" rx="1.2" fill="currentColor"></rect><rect x="4" y="16.6" width="10" height="2.4" rx="1.2" fill="currentColor"></rect></svg><span>Transações</span></div>
+<div style="width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,#0A8AA0,#03384A);display:flex;align-items:center;justify-content:center;margin-top:-26px;border:4px solid #0A1216;box-shadow:0 6px 16px rgba(10,138,160,.4)"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6Z" fill="#F4F6F5"></path></svg></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#3FCFD9;width:62px;font-size:10.5px"><svg width="21" height="21" viewBox="0 0 24 24"><circle cx="8.2" cy="8.5" r="3.4" fill="currentColor"></circle><circle cx="16.6" cy="9" r="2.6" fill="currentColor" opacity=".55"></circle><path d="M3.2 19c.5-3.1 2.6-4.9 5-4.9s4.5 1.8 5 4.9Z" fill="currentColor"></path><path d="M14.4 19c.3-1.9 1.3-3.3 2.2-3.3 1.7 0 3.1 1.4 3.5 3.3Z" fill="currentColor" opacity=".55"></path></svg><span>Divisões</span></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#7E959C;width:62px;font-size:10.5px"><svg width="21" height="21" viewBox="0 0 24 24"><rect x="4.5" y="12" width="3.6" height="7.5" rx="1" fill="currentColor"></rect><rect x="10.2" y="7.5" width="3.6" height="12" rx="1" fill="currentColor"></rect><rect x="15.9" y="4" width="3.6" height="15.5" rx="1" fill="currentColor"></rect></svg><span>Insights</span></div>
+</div>
+</div>
+</div>
+<div class="screen" data-id="1j" data-label="Acertar dívida">
+<div style="height:100%;display:flex;flex-direction:column;background:#0A1216;color:#E8F1F3;font-family:Roboto,system-ui,sans-serif">
+<div style="flex:1;background:linear-gradient(rgba(10,18,22,.55),rgba(10,18,22,.9));padding:12px 18px">
+<div style="opacity:.3;font-size:20px;font-weight:500">Divisões</div>
+</div>
+<div style="background:#122026;border-radius:24px 24px 0 0;border:1px solid #1D3038;border-bottom:none;padding:10px 18px 18px;display:flex;flex-direction:column;gap:14px">
+<div style="width:32px;height:4px;border-radius:999px;background:#1D3038;margin:0 auto"></div>
+<div style="display:flex;align-items:center;gap:12px">
+<div style="width:42px;height:42px;border-radius:50%;background:#123038;color:#3FCFD9;font-size:16px;font-weight:500;display:flex;align-items:center;justify-content:center">F</div>
+<div><div style="font-size:16px;font-weight:500">Acertar com Fernando</div><div style="font-size:11.5px;color:#3FCFD9">ele te deve R$ 120,00 — será criado um crédito no banco escolhido</div></div>
+</div>
+<div>
+<div style="font-size:11px;color:#7E959C">Valor a receber</div>
+<div style="display:flex;align-items:baseline;gap:2px"><span style="font-size:18px;color:#7E959C">R$</span><span style="font-size:34px;font-weight:500">120,00</span></div>
+<div style="font-size:10.5px;color:#7E959C;margin-top:2px">acerto parcial permitido — edite o valor</div>
+</div>
+<div>
+<div style="font-size:11px;color:#7E959C;margin-bottom:6px">Banco de destino</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<span style="padding:7px 13px;border-radius:999px;font-size:12.5px;background:#123038;border:1px solid #0A8AA0;color:#3FCFD9;font-weight:500">Nubank</span>
+<span style="padding:7px 13px;border-radius:999px;font-size:12.5px;border:1px solid #1D3038;color:#B8CCD1">Itaú</span>
+<span style="padding:7px 13px;border-radius:999px;font-size:12.5px;border:1px solid #1D3038;color:#B8CCD1">Carteira</span>
+</div>
+</div>
+<div style="display:flex;gap:10px">
+<div style="flex:1">
+<div style="font-size:11px;color:#7E959C;margin-bottom:5px">Moeda</div>
+<div style="background:#0A1216;border:1px solid #1D3038;border-radius:12px;padding:10px 12px;font-size:13px;color:#B8CCD1">BRL · fixa (moeda da dívida)</div>
+</div>
+<div style="flex:1">
+<div style="font-size:11px;color:#7E959C;margin-bottom:5px">Categoria</div>
+<div style="background:#0A1216;border:1px solid #1D3038;border-radius:12px;padding:10px 12px;font-size:13px;color:#B8CCD1">settlement · automática</div>
+</div>
+</div>
+<div style="font-size:11px;color:#7E959C;line-height:1.5">A parte dele deixa de aparecer como "a receber". Se você devesse, o espelho acontece: uma despesa sai do banco escolhido.</div>
+<div style="height:48px;border-radius:999px;background:#0A8AA0;color:#F4F6F5;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:500">Confirmar acerto</div>
+</div>
+</div>
+</div>
+<div class="screen" data-id="1k" data-label="Insights">
+<div style="height:100%;display:flex;flex-direction:column;background:#0A1216;color:#E8F1F3;font-family:Roboto,system-ui,sans-serif">
+<div style="flex:1;overflow:hidden">
+<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 18px 0">
+<span style="font-size:20px;font-weight:500">Insights</span>
+<span style="color:#B8CCD1;font-size:20px;font-weight:700;letter-spacing:1px">⋮</span>
+</div>
+<div style="padding:12px 18px 0">
+<div style="background:#122026;border:1px solid #1D3038;border-radius:16px;padding:13px 14px">
+<div style="display:flex;justify-content:space-between;align-items:baseline">
+<span style="font-size:12.5px;font-weight:500;color:#B8CCD1">Orçamento de julho</span>
+<span style="font-size:11px;color:#7E959C">período começa dia 1</span>
+</div>
+<div style="height:9px;border-radius:999px;background:#182E36;margin-top:9px"><div style="width:81%;height:100%;border-radius:999px;background:linear-gradient(90deg,#0A8AA0,#3FCFD9)"></div></div>
+<div style="display:flex;justify-content:space-between;margin-top:5px;font-size:11px;color:#7E959C"><span>R$ 3.240,00 de R$ 4.000,00</span><span style="color:#3FCFD9;font-weight:500">81%</span></div>
+</div>
+</div>
+<div style="padding:12px 18px 0">
+<div style="background:#122026;border:1px solid #1D3038;border-radius:16px;padding:14px">
+<div style="font-size:12.5px;font-weight:500;color:#B8CCD1">Gastos por categoria</div>
+<div style="display:flex;justify-content:center;padding:10px 0 4px">
+<svg width="164" height="164" viewBox="0 0 164 164">
+<g transform="rotate(-90 82 82)">
+<circle cx="82" cy="82" r="54" fill="none" stroke="#B5555A" stroke-width="17" stroke-dasharray="108.6 339.3" stroke-dashoffset="0"></circle>
+<circle cx="82" cy="82" r="54" fill="none" stroke="#BC7A4C" stroke-width="17" stroke-dasharray="74.6 339.3" stroke-dashoffset="-108.6"></circle>
+<circle cx="82" cy="82" r="54" fill="none" stroke="#BFA054" stroke-width="17" stroke-dasharray="47.5 339.3" stroke-dashoffset="-183.2"></circle>
+<circle cx="82" cy="82" r="54" fill="none" stroke="#ABA25A" stroke-width="17" stroke-dasharray="33.9 339.3" stroke-dashoffset="-230.7"></circle>
+<circle cx="82" cy="82" r="54" fill="none" stroke="#93A85E" stroke-width="17" stroke-dasharray="27.1 339.3" stroke-dashoffset="-264.6"></circle>
+<circle cx="82" cy="82" r="54" fill="none" stroke="#6E9A5E" stroke-width="17" stroke-dasharray="23.8 339.3" stroke-dashoffset="-291.7"></circle>
+<circle cx="82" cy="82" r="54" fill="none" stroke="#7C8590" stroke-width="17" stroke-dasharray="23.7 339.3" stroke-dashoffset="-315.5"></circle>
+</g>
+<text x="82" y="78" text-anchor="middle" fill="#E8F1F3" font-size="17" font-weight="500" font-family="Roboto">R$ 3.240</text>
+<text x="82" y="96" text-anchor="middle" fill="#7E959C" font-size="10.5" font-family="Roboto">gasto em julho</text>
+</svg>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:#B8CCD1">
+<div style="display:flex;align-items:center;gap:8px"><span style="width:9px;height:9px;border-radius:50%;background:#B5555A"></span><span style="flex:1">Mercado</span><span style="color:#7E959C">32%</span><span style="width:78px;text-align:right">R$ 1.036,80</span></div>
+<div style="display:flex;align-items:center;gap:8px"><span style="width:9px;height:9px;border-radius:50%;background:#BC7A4C"></span><span style="flex:1">Restaurantes</span><span style="color:#7E959C">22%</span><span style="width:78px;text-align:right">R$ 712,80</span></div>
+<div style="display:flex;align-items:center;gap:8px"><span style="width:9px;height:9px;border-radius:50%;background:#BFA054"></span><span style="flex:1">Transporte</span><span style="color:#7E959C">14%</span><span style="width:78px;text-align:right">R$ 453,60</span></div>
+<div style="display:flex;align-items:center;gap:8px"><span style="width:9px;height:9px;border-radius:50%;background:#ABA25A"></span><span style="flex:1">Assinaturas</span><span style="color:#7E959C">10%</span><span style="width:78px;text-align:right">R$ 324,00</span></div>
+<div style="display:flex;align-items:center;gap:8px"><span style="width:9px;height:9px;border-radius:50%;background:#93A85E"></span><span style="flex:1">Lazer</span><span style="color:#7E959C">8%</span><span style="width:78px;text-align:right">R$ 259,20</span></div>
+<div style="display:flex;align-items:center;gap:8px"><span style="width:9px;height:9px;border-radius:50%;background:#6E9A5E"></span><span style="flex:1">Saúde</span><span style="color:#7E959C">7%</span><span style="width:78px;text-align:right">R$ 226,80</span></div>
+<div style="display:flex;align-items:center;gap:8px"><span style="width:9px;height:9px;border-radius:50%;background:#7C8590"></span><span style="flex:1">Outros</span><span style="color:#7E959C">7%</span><span style="width:78px;text-align:right">R$ 226,80</span></div>
+</div>
+<div style="font-size:10.5px;color:#7E959C;margin-top:10px">divisões contam só a sua parte · toque numa fatia para ver as transações</div>
+</div>
+</div>
+<div style="padding:12px 18px 16px">
+<div style="background:#122026;border:1px solid #1D3038;border-radius:16px;padding:14px">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<span style="font-size:12.5px;font-weight:500;color:#B8CCD1">Tendência de gastos</span>
+<span style="display:inline-flex;border:1px solid #1D3038;border-radius:999px;overflow:hidden;font-size:11px"><span style="padding:4px 11px;background:#123038;color:#3FCFD9;font-weight:500">3m</span><span style="padding:4px 11px;color:#B8CCD1;border-left:1px solid #1D3038">6m</span><span style="padding:4px 11px;color:#B8CCD1;border-left:1px solid #1D3038">12m</span></span>
+</div>
+<svg width="100%" height="110" viewBox="0 0 340 110" style="margin-top:8px">
+<line x1="10" y1="20" x2="330" y2="20" stroke="#182E36" stroke-width="1"></line>
+<line x1="10" y1="55" x2="330" y2="55" stroke="#182E36" stroke-width="1"></line>
+<line x1="10" y1="90" x2="330" y2="90" stroke="#182E36" stroke-width="1"></line>
+<polyline points="40,44 170,32 300,66" fill="none" stroke="#3FCFD9" stroke-width="2.5"></polyline>
+<circle cx="40" cy="44" r="4" fill="#3FCFD9"></circle>
+<circle cx="170" cy="32" r="4" fill="#3FCFD9"></circle>
+<circle cx="300" cy="66" r="4.5" fill="#0A1216" stroke="#3FCFD9" stroke-width="2.5"></circle>
+<text x="40" y="106" text-anchor="middle" fill="#7E959C" font-size="10" font-family="Roboto">mai · 3,9k</text>
+<text x="170" y="106" text-anchor="middle" fill="#7E959C" font-size="10" font-family="Roboto">jun · 4,2k</text>
+<text x="300" y="106" text-anchor="middle" fill="#7E959C" font-size="10" font-family="Roboto">jul · 3,2k</text>
+</svg>
+</div>
+</div>
+</div>
+<div style="background:#0E1A20;border-top:1px solid #1D3038;display:flex;align-items:center;justify-content:space-between;padding:8px 16px 10px">
+<div style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#7E959C;width:62px;font-size:10.5px"><svg width="21" height="21" viewBox="0 0 24 24"><path d="M12 3.2 3.5 10.4V21h6.2v-6h4.6v6h6.2V10.4Z" fill="currentColor"></path></svg><span>Início</span></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#7E959C;width:62px;font-size:10.5px"><svg width="21" height="21" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="2.4" rx="1.2" fill="currentColor"></rect><rect x="4" y="10.8" width="16" height="2.4" rx="1.2" fill="currentColor"></rect><rect x="4" y="16.6" width="10" height="2.4" rx="1.2" fill="currentColor"></rect></svg><span>Transações</span></div>
+<div style="width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,#0A8AA0,#03384A);display:flex;align-items:center;justify-content:center;margin-top:-26px;border:4px solid #0A1216;box-shadow:0 6px 16px rgba(10,138,160,.4)"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6Z" fill="#F4F6F5"></path></svg></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#7E959C;width:62px;font-size:10.5px"><svg width="21" height="21" viewBox="0 0 24 24"><circle cx="8.2" cy="8.5" r="3.4" fill="currentColor"></circle><circle cx="16.6" cy="9" r="2.6" fill="currentColor" opacity=".55"></circle><path d="M3.2 19c.5-3.1 2.6-4.9 5-4.9s4.5 1.8 5 4.9Z" fill="currentColor"></path><path d="M14.4 19c.3-1.9 1.3-3.3 2.2-3.3 1.7 0 3.1 1.4 3.5 3.3Z" fill="currentColor" opacity=".55"></path></svg><span>Divisões</span></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:2px;color:#3FCFD9;width:62px;font-size:10.5px"><svg width="21" height="21" viewBox="0 0 24 24"><rect x="4.5" y="12" width="3.6" height="7.5" rx="1" fill="currentColor"></rect><rect x="10.2" y="7.5" width="3.6" height="12" rx="1" fill="currentColor"></rect><rect x="15.9" y="4" width="3.6" height="15.5" rx="1" fill="currentColor"></rect></svg><span>Insights</span></div>
+</div>
+</div>
+</div>
+<div class="screen" data-id="1l" data-label="Metas">
+<div style="height:100%;display:flex;flex-direction:column;background:#0A1216;color:#E8F1F3;font-family:Roboto,system-ui,sans-serif">
+<div style="flex:1;overflow:hidden">
+<div style="display:flex;align-items:center;gap:12px;padding:10px 18px 0">
+<span style="color:#B8CCD1;font-size:20px">‹</span>
+<span style="flex:1;font-size:18px;font-weight:500">Metas</span>
+<span style="padding:5px 13px;border-radius:999px;border:1px solid #0A8AA0;color:#3FCFD9;font-size:12px;font-weight:500">+ Nova meta</span>
+</div>
+<div style="padding:14px 18px 0;display:flex;flex-direction:column;gap:12px">
+<div style="background:#122026;border:1px solid #0A8AA0;border-radius:16px;padding:14px">
+<div style="display:flex;align-items:center;gap:8px">
+<span style="font-size:14px;font-weight:500;flex:1">Reserva de emergência</span>
+<svg width="16" height="16" viewBox="0 0 24 24"><path d="M3 4.5 4.4 3 21 19.6 19.6 21l-3.2-3.2A10.6 10.6 0 0 1 12 19c-4.6 0-8.5-2.8-10.2-7a11.4 11.4 0 0 1 4-5.1Zm9 1.5c4.6 0 8.5 2.8 10.2 7a11.5 11.5 0 0 1-3 4.3l-2.5-2.5a5 5 0 0 0-6-6L8.6 6.7A10.4 10.4 0 0 1 12 6Z" fill="#7E959C"></path></svg>
+<span style="font-size:10px;color:#7E959C">fora do total</span>
+</div>
+<div style="height:7px;border-radius:999px;background:#182E36;margin-top:10px"><div style="width:16%;height:100%;border-radius:999px;background:#3FCFD9"></div></div>
+<div style="display:flex;justify-content:space-between;margin-top:6px;font-size:12px"><span style="font-weight:500">R$ 3.500,00</span><span style="color:#7E959C">alvo R$ 21.600,00 · 16%</span></div>
+<div style="background:#123038;border-radius:10px;padding:9px 11px;margin-top:10px;font-size:11px;color:#3FCFD9;line-height:1.5">alvo sugerido = 6 × gasto médio mensal (R$ 3.600,00, últimos 12 meses) — editável</div>
+<div style="display:flex;gap:8px;margin-top:10px">
+<span style="flex:1;text-align:center;padding:8px 0;border-radius:999px;background:#0A8AA0;color:#F4F6F5;font-size:12.5px;font-weight:500">Contribuir R$ 600</span>
+<span style="flex:1;text-align:center;padding:8px 0;border-radius:999px;border:1px solid #1D3038;color:#B8CCD1;font-size:12.5px">Editar</span>
+</div>
+</div>
+<div style="background:#122026;border:1px solid #1D3038;border-radius:16px;padding:14px">
+<div style="display:flex;align-items:center;gap:8px">
+<span style="font-size:14px;font-weight:500;flex:1">Viagem Chile</span>
+<span style="font-size:10px;color:#7E959C">prazo dez 2026</span>
+</div>
+<div style="height:7px;border-radius:999px;background:#182E36;margin-top:10px"><div style="width:14%;height:100%;border-radius:999px;background:#3FCFD9"></div></div>
+<div style="display:flex;justify-content:space-between;margin-top:6px;font-size:12px"><span style="font-weight:500">R$ 1.150,00</span><span style="color:#7E959C">alvo R$ 8.000,00 · 14%</span></div>
+<div style="font-size:11px;color:#7E959C;margin-top:8px">plano R$ 500/mês · estimativa: concluída em set 2027 — depois do prazo, aumente a contribuição</div>
+<div style="display:flex;gap:8px;margin-top:10px">
+<span style="flex:1;text-align:center;padding:8px 0;border-radius:999px;background:#0A8AA0;color:#F4F6F5;font-size:12.5px;font-weight:500">Contribuir R$ 500</span>
+<span style="flex:1;text-align:center;padding:8px 0;border-radius:999px;border:1px solid #1D3038;color:#B8CCD1;font-size:12.5px">Editar</span>
+</div>
+</div>
+<div style="font-size:10.5px;color:#7E959C;text-align:center;line-height:1.5">contribuir é apenas registro — nenhum dinheiro sai dos bancos, nenhuma transação é criada.<br>saques da reserva não são registrados.</div>
+</div>
+</div>
+</div>
+</div>
+<div class="screen" data-id="1m" data-label="Ajustes">
+<div style="height:100%;display:flex;flex-direction:column;background:#0A1216;color:#E8F1F3;font-family:Roboto,system-ui,sans-serif">
+<div style="flex:1;overflow:hidden">
+<div style="display:flex;align-items:center;gap:12px;padding:10px 18px 0">
+<span style="color:#B8CCD1;font-size:20px">‹</span>
+<span style="flex:1;font-size:18px;font-weight:500">Ajustes</span>
+</div>
+<div style="padding:12px 18px 0;font-size:10.5px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:#7E959C">Cadastros</div>
+<div style="padding:0 18px">
+<div style="display:flex;align-items:center;padding:11px 0;border-bottom:1px solid #16242C;font-size:13.5px"><span style="flex:1">Pessoas</span><span style="color:#7E959C">›</span></div>
+<div style="display:flex;align-items:center;padding:11px 0;border-bottom:1px solid #16242C;font-size:13.5px"><span style="flex:1">Metas</span><span style="color:#7E959C">›</span></div>
+<div style="display:flex;align-items:center;padding:11px 0;font-size:13.5px"><span style="flex:1">Categorias</span><span style="color:#7E959C;font-size:11.5px;margin-right:8px">12 de 15</span><span style="color:#7E959C">›</span></div>
+</div>
+<div style="padding:10px 18px 0;font-size:10.5px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:#7E959C">Aparência</div>
+<div style="padding:0 18px">
+<div style="display:flex;align-items:center;padding:11px 0;border-bottom:1px solid #16242C;font-size:13.5px"><span style="flex:1">Tema</span>
+<span style="display:inline-flex;border:1px solid #1D3038;border-radius:999px;overflow:hidden;font-size:11px"><span style="padding:4px 11px;color:#B8CCD1">Escuro</span><span style="padding:4px 11px;color:#B8CCD1;border-left:1px solid #1D3038">Claro</span><span style="padding:4px 11px;background:#123038;color:#3FCFD9;font-weight:500;border-left:1px solid #1D3038">Sistema</span></span>
+</div>
+<div style="padding:11px 0;border-bottom:1px solid #16242C">
+<div style="font-size:13.5px;margin-bottom:8px">Paleta de cores <span style="font-size:10.5px;color:#7E959C">aplica na hora, sem reiniciar</span></div>
+<div style="display:flex;gap:9px;flex-wrap:wrap">
+<span style="width:26px;height:26px;border-radius:50%;background:#0A9482"></span>
+<span style="width:26px;height:26px;border-radius:50%;background:#0A8AA0;outline:2px solid #3FCFD9;outline-offset:2px"></span>
+<span style="width:26px;height:26px;border-radius:50%;background:#B02A2A"></span>
+<span style="width:26px;height:26px;border-radius:50%;background:#2A3AB0"></span>
+<span style="width:26px;height:26px;border-radius:50%;background:#7A3AB0"></span>
+<span style="width:26px;height:26px;border-radius:50%;background:#B03A9A"></span>
+<span style="width:26px;height:26px;border-radius:50%;background:#C86A1E"></span>
+<span style="width:26px;height:26px;border-radius:50%;background:#9A9A20"></span>
+<span style="width:26px;height:26px;border-radius:50%;background:#2A8A1E"></span>
+</div>
+</div>
+<div style="display:flex;align-items:center;padding:11px 0;font-size:13.5px"><span style="flex:1">Cores das categorias</span><span style="color:#7E959C">›</span></div>
+</div>
+<div style="padding:10px 18px 0;font-size:10.5px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:#7E959C">Recursos</div>
+<div style="padding:0 18px">
+<div style="display:flex;align-items:center;padding:10px 0;border-bottom:1px solid #16242C;font-size:13.5px"><span style="flex:1">Dinheiro emprestado</span><span style="width:34px;height:19px;border-radius:999px;background:#182E36;position:relative;display:inline-block"><span style="position:absolute;left:2px;top:2px;width:15px;height:15px;border-radius:50%;background:#7E959C"></span></span></div>
+<div style="display:flex;align-items:center;padding:10px 0;border-bottom:1px solid #16242C;font-size:13.5px"><span style="flex:1">PF / PJ</span><span style="width:34px;height:19px;border-radius:999px;background:#0A8AA0;position:relative;display:inline-block"><span style="position:absolute;right:2px;top:2px;width:15px;height:15px;border-radius:50%;background:#F4F6F5"></span></span></div>
+<div style="display:flex;align-items:center;padding:10px 0;border-bottom:1px solid #16242C;font-size:13.5px"><span style="flex:1">Multimoeda</span><span style="width:34px;height:19px;border-radius:999px;background:#0A8AA0;position:relative;display:inline-block"><span style="position:absolute;right:2px;top:2px;width:15px;height:15px;border-radius:50%;background:#F4F6F5"></span></span></div>
+<div style="display:flex;align-items:center;padding:10px 0;font-size:13.5px"><span style="flex:1">E-mails de divisão <span style="font-size:10.5px;color:#7E959C">requer Gmail configurado</span></span><span style="width:34px;height:19px;border-radius:999px;background:#182E36;position:relative;display:inline-block"><span style="position:absolute;left:2px;top:2px;width:15px;height:15px;border-radius:50%;background:#7E959C"></span></span></div>
+</div>
+<div style="padding:10px 18px 0;font-size:10.5px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:#7E959C">Padrões · Orçamento · Alertas</div>
+<div style="padding:0 18px">
+<div style="display:flex;align-items:center;padding:11px 0;border-bottom:1px solid #16242C;font-size:13.5px"><span style="flex:1">Banco padrão</span><span style="color:#7E959C;font-size:12px">Nubank ›</span></div>
+<div style="display:flex;align-items:center;padding:11px 0;border-bottom:1px solid #16242C;font-size:13.5px"><span style="flex:1">Moeda padrão</span><span style="color:#7E959C;font-size:12px">BRL ›</span></div>
+<div style="display:flex;align-items:center;padding:11px 0;font-size:13.5px"><span style="flex:1">Início do período</span><span style="color:#7E959C;font-size:12px">dia 1 ›</span></div>
+</div>
+<div style="padding:10px 18px 0;font-size:10.5px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:#7E959C">Segurança · Conexões · Dados</div>
+<div style="padding:0 18px 14px">
+<div style="display:flex;align-items:center;padding:11px 0;border-bottom:1px solid #16242C;font-size:13.5px"><span style="flex:1">Alterar PIN</span><span style="color:#7E959C">›</span></div>
+<div style="display:flex;align-items:center;padding:11px 0;border-bottom:1px solid #16242C;font-size:13.5px"><span style="flex:1">Gmail · LLM · Planilhas</span><span style="color:#7E959C;font-size:12px">não configurado ›</span></div>
+<div style="display:flex;align-items:center;padding:11px 0;font-size:13.5px"><span style="flex:1">Exportar · Importar · Relatório fiscal</span><span style="color:#7E959C">›</span></div>
+</div>
+</div>
+</div>
+</div>
+<div class="screen" data-id="1n" data-label="Cores das categorias">
+<div style="height:100%;display:flex;flex-direction:column;background:#0A1216;color:#E8F1F3;font-family:Roboto,system-ui,sans-serif">
+<div style="flex:1;overflow:hidden">
+<div style="display:flex;align-items:center;gap:12px;padding:10px 18px 0">
+<span style="color:#B8CCD1;font-size:20px">‹</span>
+<span style="flex:1;font-size:18px;font-weight:500">Cores das categorias</span>
+</div>
+<div style="padding:12px 18px 0">
+<div style="display:flex;border:1px solid #1D3038;border-radius:999px;overflow:hidden;font-size:12.5px">
+<span style="flex:1;text-align:center;padding:8px 0;background:#123038;color:#3FCFD9;font-weight:500">Pré-definidas</span>
+<span style="flex:1;text-align:center;padding:8px 0;color:#B8CCD1;border-left:1px solid #1D3038">Variação de tom</span>
+</div>
+<div style="font-size:10.5px;color:#7E959C;margin-top:6px">presets só preenchem a prévia — nada é salvo até tocar em Salvar · toque numa cor para editar</div>
+</div>
+<div style="padding:10px 18px 0">
+<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #16242C"><span style="width:26px;height:26px;border-radius:9px;background:#B5555A"></span><span style="flex:1;font-size:13px">Vermelho <span style="color:#7E959C;font-size:10.5px">#B5555A</span></span><span style="font-size:11px;color:#7E959C">Mercado</span></div>
+<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #16242C"><span style="width:26px;height:26px;border-radius:9px;background:#BC7A4C"></span><span style="flex:1;font-size:13px">Laranja <span style="color:#7E959C;font-size:10.5px">#BC7A4C</span></span><span style="font-size:11px;color:#7E959C">Restaurantes</span></div>
+<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #16242C"><span style="width:26px;height:26px;border-radius:9px;background:#BFA054"></span><span style="flex:1;font-size:13px">Âmbar <span style="color:#7E959C;font-size:10.5px">#BFA054</span></span><span style="font-size:11px;color:#7E959C">Transporte</span></div>
+<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #16242C"><span style="width:26px;height:26px;border-radius:9px;background:#ABA25A"></span><span style="flex:1;font-size:13px">Ouro <span style="color:#7E959C;font-size:10.5px">#ABA25A</span></span><span style="font-size:11px;color:#7E959C">Assinaturas</span></div>
+<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #16242C"><span style="width:26px;height:26px;border-radius:9px;background:#93A85E"></span><span style="flex:1;font-size:13px">Lima <span style="color:#7E959C;font-size:10.5px">#93A85E</span></span><span style="font-size:11px;color:#7E959C">Lazer</span></div>
+<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #16242C"><span style="width:26px;height:26px;border-radius:9px;background:#6E9A5E"></span><span style="flex:1;font-size:13px">Verde <span style="color:#7E959C;font-size:10.5px">#6E9A5E</span></span><span style="font-size:11px;color:#7E959C">Saúde</span></div>
+<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #16242C"><span style="width:26px;height:26px;border-radius:9px;background:#569878"></span><span style="flex:1;font-size:13px">Esmeralda <span style="color:#7E959C;font-size:10.5px">#569878</span></span><span style="font-size:11px;color:#7E959C">Educação</span></div>
+<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #16242C"><span style="width:26px;height:26px;border-radius:9px;background:#4E8E93"></span><span style="flex:1;font-size:13px">Ciano <span style="color:#7E959C;font-size:10.5px">#4E8E93</span></span><span style="font-size:11px;color:#7E959C">Casa</span></div>
+<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #16242C"><span style="width:26px;height:26px;border-radius:9px;background:#4E7CA0"></span><span style="flex:1;font-size:13px">Azul <span style="color:#7E959C;font-size:10.5px">#4E7CA0</span></span><span style="font-size:11px;color:#7E959C">Farmácia</span></div>
+<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #16242C"><span style="width:26px;height:26px;border-radius:9px;background:#5C6DA0"></span><span style="flex:1;font-size:13px">Índigo <span style="color:#7E959C;font-size:10.5px">#5C6DA0</span></span><span style="font-size:11px;color:#7E959C">Outros</span></div>
+<div style="display:flex;align-items:center;gap:12px;padding:8px 0"><span style="width:26px;height:26px;border-radius:9px;background:#725FA0"></span><span style="flex:1;font-size:13px">Violeta <span style="color:#7E959C;font-size:10.5px">#725FA0</span></span><span style="font-size:11px;color:#7E959C">livre</span></div>
+<div style="font-size:10.5px;color:#7E959C;padding:6px 0 0">… 9 cores restantes — 20 no total, 5 de reserva para casos-limite</div>
+</div>
+</div>
+<div style="padding:12px 18px 16px">
+<div style="height:48px;border-radius:999px;background:#0A8AA0;color:#F4F6F5;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:500">Salvar</div>
+<div style="font-size:10.5px;color:#7E959C;text-align:center;margin-top:6px">sair sem salvar pergunta "Descartar alterações?"</div>
+</div>
+</div>
+</div>
+<div class="screen" data-id="1o" data-label="Desbloqueio">
+<div style="height:100%;display:flex;flex-direction:column;align-items:center;background:#0A1216;color:#E8F1F3;font-family:Roboto,system-ui,sans-serif;padding:36px 24px 20px;box-sizing:border-box">
+<div style="width:76px;height:76px;border-radius:20px;background:linear-gradient(135deg,#0A8AA0,#052A34);box-shadow:0 10px 30px rgba(10,138,160,.3);display:flex;align-items:center;justify-content:center">
+<svg width="42" height="42" viewBox="0 0 42 42"><circle cx="21" cy="21" r="15" fill="none" stroke="#3FCFD9" stroke-width="2.4"></circle><path d="M17 14.5h5.2a3.4 3.4 0 0 1 0 6.8H17m0 0h6.8M17 11.5v18" fill="none" stroke="#E8F1F3" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</div>
+<div style="font-size:18px;font-weight:500;margin-top:14px">Finanças</div>
+<div style="font-size:12px;color:#7E959C;margin-top:4px">toque no sensor ou use o PIN</div>
+<svg width="52" height="52" viewBox="0 0 24 24" style="margin-top:22px"><path d="M12 4a8 8 0 0 0-8 8c0 2.5.9 4.6 2 6.3" fill="none" stroke="#3FCFD9" stroke-width="1.4" stroke-linecap="round"></path><path d="M12 7a5 5 0 0 0-5 5c0 2 .6 3.6 1.5 5.2" fill="none" stroke="#3FCFD9" stroke-width="1.4" stroke-linecap="round"></path><path d="M12 10a2 2 0 0 0-2 2c0 1.8.5 3.5 1.3 5" fill="none" stroke="#3FCFD9" stroke-width="1.4" stroke-linecap="round"></path><path d="M12 12.2c0 2.2.7 4.2 1.8 6" fill="none" stroke="#3FCFD9" stroke-width="1.4" stroke-linecap="round"></path><path d="M12 4a8 8 0 0 1 8 8c0 2.5-.9 4.6-2 6.3" fill="none" stroke="#0A8AA0" stroke-width="1.4" stroke-linecap="round"></path><path d="M12 7a5 5 0 0 1 5 5c0 2-.6 3.6-1.5 5.2" fill="none" stroke="#0A8AA0" stroke-width="1.4" stroke-linecap="round"></path></svg>
+<div style="display:flex;gap:12px;margin-top:20px">
+<span style="width:12px;height:12px;border-radius:50%;background:#3FCFD9"></span>
+<span style="width:12px;height:12px;border-radius:50%;background:#3FCFD9"></span>
+<span style="width:12px;height:12px;border-radius:50%;background:#182E36;border:1px solid #1D3038"></span>
+<span style="width:12px;height:12px;border-radius:50%;background:#182E36;border:1px solid #1D3038"></span>
+</div>
+<div style="flex:1"></div>
+<div style="display:grid;grid-template-columns:repeat(3,64px);gap:14px 30px;justify-content:center;margin-bottom:16px">
+<span style="width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:21px;background:#122026;border:1px solid #1D3038">1</span>
+<span style="width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:21px;background:#122026;border:1px solid #1D3038">2</span>
+<span style="width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:21px;background:#122026;border:1px solid #1D3038">3</span>
+<span style="width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:21px;background:#122026;border:1px solid #1D3038">4</span>
+<span style="width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:21px;background:#122026;border:1px solid #1D3038">5</span>
+<span style="width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:21px;background:#122026;border:1px solid #1D3038">6</span>
+<span style="width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:21px;background:#122026;border:1px solid #1D3038">7</span>
+<span style="width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:21px;background:#122026;border:1px solid #1D3038">8</span>
+<span style="width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:21px;background:#122026;border:1px solid #1D3038">9</span>
+<span></span>
+<span style="width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:21px;background:#122026;border:1px solid #1D3038">0</span>
+<span style="width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;color:#B8CCD1">⌫</span>
+</div>
+<div style="font-size:10.5px;color:#7E959C;text-align:center;line-height:1.5">autenticação sempre exigida ao voltar · o tempo de bloqueio só mantém o banco de dados aberto</div>
+</div>
+</div>
+       </div>
+       <div class="phone-nav"><span class="pill"></span></div>
+     </div>
+   </div>
+   <div class="cores" id="cores" style="display:none">
+     <div class="cores-head">
+       <div class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 176 176"><defs><linearGradient id="g1g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0A8AA0"></stop><stop offset="1" stop-color="#03384A"></stop></linearGradient></defs><rect width="176" height="176" rx="40" fill="url(#g1g)"></rect><rect x="42" y="54" width="92" height="70" rx="14" fill="#F4F6F5"></rect><rect x="98" y="78" width="44" height="24" rx="7" fill="#424242"></rect><path d="M46 118 L74 104 L100 114 L134 84" fill="none" stroke="#3FCFD9" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="134" cy="84" r="8" fill="#3FCFD9"></circle></svg></div>
+       <div>
+         <h2>Cores &amp; paletas</h2>
+         <p>Cada paleta é um conjunto completo de tokens Finance (Surfaces / Brand / Text / Status) para tema escuro e claro. A paleta do app troca por PaperProvider, sem reiniciar. As cores de categoria são uma paleta fixa de 20 cores, independente da paleta e do tema do app.</p>
+       </div>
+       <div class="theme-toggle">
+         <button id="th-dark" class="on">Escuro</button>
+         <button id="th-light">Claro</button>
+       </div>
+     </div>
+     <div id="cores-body"></div>
+   </div>
+ </main>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const DATA = {"tokenGroups": ["Surfaces", "Brand", "Text", "Status"], "tokens": {"Surfaces": ["Background", "Surface", "Elevated", "Border"], "Brand": ["Primary", "Accent", "Pressed", "Tint"], "Text": ["Text primary", "Text secondary", "Muted", "On accent"], "Status": ["Positive", "Warning", "Negative", "Info"]}, "palettes": [{"key": "cyan", "name": "Cyan", "label": "Ciano (padrão)", "default": true, "note": "Paleta padrão do app.", "dark": {"Surfaces": ["#0A1216", "#122026", "#182E36", "#1D3038"], "Brand": ["#0A8AA0", "#3FCFD9", "#067287", "#123038"], "Text": ["#E8F1F3", "#B8CCD1", "#7E959C", "#052229"], "Status": ["#3FCFD9", "#E0A24B", "#E06B6B", "#1E93B8"]}, "light": {"Surfaces": ["#F3F6F7", "#FFFFFF", "#EBF3F4", "#E0E8EA"], "Brand": ["#0A8AA0", "#03384A", "#067287", "#E2F2F4"], "Text": ["#0E1E22", "#3A484C", "#5C7075", "#F4F6F5"], "Status": ["#0A8AA0", "#C77E1F", "#C64B4B", "#1E7FA8"]}}, {"key": "turquoise", "name": "Turquoise", "label": "Turquesa", "default": false, "note": "Derivada do ícone do app.", "dark": {"Surfaces": ["#0A1310", "#12211C", "#183028", "#1D302A"], "Brand": ["#0A9482", "#3FD9C0", "#067A6B", "#12332C"], "Text": ["#E8F0ED", "#B8CBC5", "#7E958E", "#052622"], "Status": ["#3FD9C0", "#E0A24B", "#E06B6B", "#1E7FA8"]}, "light": {"Surfaces": ["#F4F6F5", "#FFFFFF", "#EDF3F1", "#E1E8E5"], "Brand": ["#0A9482", "#034A40", "#067A6B", "#E4F3EF"], "Text": ["#0E1F1B", "#3A4A45", "#5C716B", "#F4F6F5"], "Status": ["#0A9482", "#C77E1F", "#C64B4B", "#1E7FA8"]}}, {"key": "red", "name": "Red", "label": "Vermelho", "default": false, "note": "Marca vermelha → Positivo é verde, para ganhos nunca parecerem perdas.", "dark": {"Surfaces": ["#160A0A", "#241414", "#2E1A1A", "#301D1D"], "Brand": ["#B02A2A", "#E86A6A", "#8A2020", "#301212"], "Text": ["#F3E9E9", "#CCB8B8", "#9C7E7E", "#290505"], "Status": ["#4CC38A", "#E0A24B", "#F5533D", "#C05A2E"]}, "light": {"Surfaces": ["#F7F3F3", "#FFFFFF", "#F4EBEB", "#EAE0E0"], "Brand": ["#B02A2A", "#690202", "#8A2020", "#F4E2E2"], "Text": ["#220E0E", "#4C3A3A", "#755C5C", "#F4F6F5"], "Status": ["#1F9D63", "#C77E1F", "#CE3320", "#A84A1E"]}}, {"key": "blue", "name": "Blue", "label": "Azul", "default": false, "note": "Semântica neutra: Positivo verde, Negativo vermelho.", "dark": {"Surfaces": ["#0A0A16", "#141424", "#1A1A2E", "#1D1D30"], "Brand": ["#2A3AB0", "#6A7AE8", "#20268A", "#141838"], "Text": ["#E9E9F3", "#B8B8CC", "#7E7E9C", "#050529"], "Status": ["#4CC38A", "#E0A24B", "#F5533D", "#2E5AC0"]}, "light": {"Surfaces": ["#F3F3F7", "#FFFFFF", "#EBEBF4", "#E0E0EA"], "Brand": ["#2A3AB0", "#020969", "#20268A", "#E2E4F4"], "Text": ["#0E0E22", "#3A3A4C", "#5C5C75", "#F4F6F5"], "Status": ["#1F9D63", "#C77E1F", "#CE3320", "#1E4AA8"]}}, {"key": "purple", "name": "Purple", "label": "Roxo", "default": false, "note": "Semântica neutra: Positivo verde, Negativo vermelho.", "dark": {"Surfaces": ["#100A16", "#1C1424", "#241A2E", "#281D30"], "Brand": ["#7A3AB0", "#A66AE8", "#5E2A8A", "#221238"], "Text": ["#EFE9F3", "#C4B8CC", "#8C7E9C", "#1A0529"], "Status": ["#4CC38A", "#E0A24B", "#F5533D", "#7A2EC0"]}, "light": {"Surfaces": ["#F5F3F7", "#FFFFFF", "#F0EBF4", "#E6E0EA"], "Brand": ["#7A3AB0", "#2C0647", "#5E2A8A", "#EEE2F4"], "Text": ["#160E22", "#423A4C", "#675C75", "#F4F6F5"], "Status": ["#1F9D63", "#C77E1F", "#CE3320", "#6A1EA8"]}}, {"key": "pink", "name": "Pink", "label": "Rosa", "default": false, "note": "Semântica neutra: Positivo verde, Negativo vermelho.", "dark": {"Surfaces": ["#160A13", "#241420", "#2E1A28", "#301D2A"], "Brand": ["#B03A9A", "#E86AC8", "#8A2070", "#381230"], "Text": ["#F3E9F0", "#CCB8C6", "#9C7E92", "#29051F"], "Status": ["#4CC38A", "#E0A24B", "#F5533D", "#C02EA0"]}, "light": {"Surfaces": ["#F7F3F6", "#FFFFFF", "#F4EBF1", "#EAE0E7"], "Brand": ["#B03A9A", "#7D0667", "#8A2070", "#F4E2EF"], "Text": ["#220E1C", "#4C3A46", "#755C6C", "#F4F6F5"], "Status": ["#1F9D63", "#C77E1F", "#CE3320", "#A81E8A"]}}, {"key": "orange", "name": "Orange", "label": "Laranja", "default": false, "note": "Neutra + Warning vira amarelo (laranja é a cor da marca).", "dark": {"Surfaces": ["#160E0A", "#241A12", "#2E2216", "#302418"], "Brand": ["#C86A1E", "#F0A85A", "#8A3D08", "#3A2410"], "Text": ["#F3EFE9", "#CCC4B8", "#9C8C7E", "#291505"], "Status": ["#4CC38A", "#F5C518", "#F5533D", "#C0662E"]}, "light": {"Surfaces": ["#F7F5F3", "#FFFFFF", "#F4F0EB", "#EAE6E0"], "Brand": ["#C86A1E", "#AD500E", "#8A3D08", "#F4EAE0"], "Text": ["#22160E", "#4C423A", "#75685C", "#F4F6F5"], "Status": ["#1F9D63", "#C99700", "#CE3320", "#A8561E"]}}, {"key": "yellow", "name": "Yellow", "label": "Amarelo", "default": false, "note": "Neutra + Warning amarelo vivo, distinto do oliva da marca.", "dark": {"Surfaces": ["#16160A", "#242412", "#2E2E16", "#303018"], "Brand": ["#9A9A20", "#C8C85A", "#5E5E06", "#28280F"], "Text": ["#F3F3E9", "#CCCCB8", "#9C9C7E", "#1F1F05"], "Status": ["#4CC38A", "#F5C518", "#F5533D", "#8A8A2E"]}, "light": {"Surfaces": ["#F7F7F3", "#FFFFFF", "#F4F4EB", "#EAEAE0"], "Brand": ["#9A9A20", "#787808", "#5E5E06", "#EEEEE0"], "Text": ["#22220E", "#4C4C3A", "#75755C", "#F4F6F5"], "Status": ["#1F9D63", "#C99700", "#CE3320", "#6A6A1E"]}}, {"key": "green", "name": "Green", "label": "Verde", "default": false, "note": "Neutra; Positivo verde padrão, distinto do verde-floresta da marca.", "dark": {"Surfaces": ["#0A160A", "#142414", "#162E16", "#183018"], "Brand": ["#2A8A1E", "#6AD45A", "#0C4204", "#143810"], "Text": ["#E9F3E9", "#B8CCB8", "#7E9C7E", "#072905"], "Status": ["#4CC38A", "#F5C518", "#F5533D", "#2E8A3E"]}, "light": {"Surfaces": ["#F3F7F3", "#FFFFFF", "#EBF4EB", "#E0EAE0"], "Brand": ["#2A8A1E", "#115E05", "#0C4204", "#E2F4E0"], "Text": ["#0E220E", "#3A4C3A", "#5C755C", "#F4F6F5"], "Status": ["#1F9D63", "#C99700", "#CE3320", "#1E6A2E"]}}], "cat": {"names": ["Vermelho", "Laranja", "Âmbar", "Ouro", "Lima", "Verde", "Esmeralda", "Ciano", "Azul", "Índigo", "Violeta", "Roxo", "Magenta", "Rosa", "Coral", "Ocre", "Bronze", "Musgo", "Aço", "Ardósia"], "dark": ["#B5555A", "#BC7A4C", "#BFA054", "#ABA25A", "#93A85E", "#6E9A5E", "#569878", "#4E8E93", "#4E7CA0", "#5C6DA0", "#725FA0", "#83609B", "#96608D", "#A05F76", "#AB6763", "#A17A55", "#8F7752", "#7C8B57", "#5F7F86", "#7C8590"], "light": ["#D93A46", "#E07A2E", "#D9A61E", "#C2AE2E", "#8FBA3A", "#4FA34A", "#2E9973", "#2E93A0", "#2E7FC2", "#4A62C2", "#7052C2", "#8A4FB8", "#B84FA0", "#C24F82", "#C25A52", "#B87A3A", "#A08238", "#7A9E3E", "#3E8FA0", "#6E7E8A"]}};
+const ORDER = ["1a", "1b", "1c", "1d", "1e", "1f", "1g", "1h", "1i", "1j", "1k", "1l", "1m", "1n", "1o"];
+const RULES = {
+ '1a':[['Pagar','1g'],['ver tudo em Insights','1k']],
+ '1b':[['Reserva de emergência','1l'],['Viagem Chile','1l']],
+ '1c':[['Salvar','1e'],['Mais opções','1d']],
+ '1d':[['Salvar','1e']],
+ '1e':[['Revisão','1f']],
+ '1f':[['Todas','1e']],
+ '1g':[['Pagar fatura','1c'],['Parcela 5/10','1h']],
+ '1h':[['OK','1g']],
+ '1i':[['Acertar','1j']],
+ '1j':[['Confirmar acerto','1i']],
+ '1k':[['Mercado','1e'],['Restaurantes','1e'],['Transporte','1e'],['Assinaturas','1e']],
+ '1l':[],
+ '1m':[['Cores das categorias','1n'],['Metas','1l'],['Pessoas','1l']],
+ '1n':[['Salvar','1m']],
+ '1o':[]
+};
+const NAV_MAP = ['1a','1e','1c','1i','1k']; // Início, Transações, +, Divisões, Insights
+
+const stage = document.getElementById('stage');
+const cores = document.getElementById('cores');
+const toolbar = document.getElementById('toolbar');
+const toast = document.getElementById('toast');
+const titleEl = document.getElementById('tb-title');
+const subEl = document.getElementById('tb-sub');
+const prevBtn = document.getElementById('prev');
+const nextBtn = document.getElementById('next');
+const selectNav = document.getElementById('selectNav');
+const norm = t => (t||'').replace(/\s+/g,' ').trim();
+
+function wireScreen(scr){
+ const id = scr.dataset.id;
+ // bottom nav bar (5 items)
+ const bars = [...scr.querySelectorAll('div')].filter(d=>{
+   const st = d.getAttribute('style')||''; const t = d.textContent;
+   return /border-top/.test(st) && /Início/.test(t) && /Insights/.test(t) && d.children.length===5;
+ });
+ if(bars.length){ [...bars[bars.length-1].children].forEach((c,i)=> c.dataset.goto = NAV_MAP[i]); }
+ // kebab menu -> settings
+ [...scr.querySelectorAll('span')].forEach(s=>{ if(norm(s.textContent)==='⋮') s.dataset.goto='1m'; });
+ // per-screen content rules
+ (RULES[id]||[]).forEach(([text,goto])=>{
+   const el = [...scr.querySelectorAll('*')].find(e=> e.children.length<=3 && norm(e.textContent).startsWith(text));
+   if(!el) return;
+   let n = el;
+   while(n.parentElement && n.parentElement!==scr && norm(n.parentElement.textContent)===norm(n.textContent)) n = n.parentElement;
+   n.dataset.goto = goto;
+ });
+ // unlock: whole screen -> home
+ if(id==='1o' && scr.firstElementChild) scr.firstElementChild.dataset.goto='1a';
+ // legacy in-screen hash links
+ scr.querySelectorAll('a[href^="#1"]').forEach(a=>{ a.dataset.goto = a.getAttribute('href').slice(1); });
+}
+document.querySelectorAll('.screen').forEach(wireScreen);
+
+stage.addEventListener('click', e=>{
+ const n = e.target.closest('[data-goto]');
+ if(n){ e.preventDefault(); go(n.dataset.goto); }
+});
+
+function showScreen(id){
+ cores.style.display='none'; stage.style.display='flex'; toolbar.style.display='flex';
+ let found=false;
+ document.querySelectorAll('.screen').forEach(s=>{
+   const on = s.dataset.id===id; s.classList.toggle('active',on);
+   if(on){ found=true; titleEl.textContent=s.dataset.label; }
+ });
+ if(!found){ return go('1a'); }
+ const idx = ORDER.indexOf(id);
+ subEl.textContent = 'tela '+(idx+1)+' de '+ORDER.length+' · '+id;
+ prevBtn.disabled = idx<=0; nextBtn.disabled = idx>=ORDER.length-1;
+ // reset scroll of phone content
+ document.getElementById('phone-content').scrollTop=0;
+ setActiveNav(id);
+}
+
+function showCores(){
+ stage.style.display='none'; toolbar.style.display='none'; cores.style.display='block';
+ setActiveNav('cores');
+ if(!cores.dataset.built){ buildCores(); cores.dataset.built='1'; }
+}
+
+function setActiveNav(route){
+ document.querySelectorAll('.nav-item').forEach(a=> a.classList.toggle('active', a.dataset.route===route));
+ if(selectNav) selectNav.value = route;
+}
+
+function go(route){ location.hash = '#/'+route; }
+function currentRoute(){
+ const m = (location.hash||'').match(/^#\/(.+)$/); return m ? m[1] : null;
+}
+function render(){
+ const r = currentRoute();
+ if(r==='cores'){ showCores(); }
+ else if(r && ORDER.includes(r)){ showScreen(r); }
+ else { go('1a'); }
+}
+window.addEventListener('hashchange', render);
+
+prevBtn.onclick = ()=>{ const i=ORDER.indexOf(currentRoute()); if(i>0) go(ORDER[i-1]); };
+nextBtn.onclick = ()=>{ const i=ORDER.indexOf(currentRoute()); if(i>=0 && i<ORDER.length-1) go(ORDER[i+1]); };
+document.addEventListener('keydown', e=>{
+ if(currentRoute()==='cores') return;
+ if(e.key==='ArrowRight' && !nextBtn.disabled) nextBtn.click();
+ if(e.key==='ArrowLeft' && !prevBtn.disabled) prevBtn.click();
+});
+if(selectNav){ selectNav.onchange = ()=> go(selectNav.value); }
+
+// ---- cores gallery ----
+let coresTheme='dark';
+function buildCores(){
+ const wrap = document.getElementById('cores-body');
+ function paint(){
+   const T = coresTheme;
+   let html = '<div class="sec-title">Finance Palettes · 9 variantes · '+(T==='dark'?'tema escuro':'tema claro')+'</div><div class="pal-grid">';
+   DATA.palettes.forEach(p=>{
+     html += '<div class="pal-card"><div class="pc-head"><span class="nm">'+p.label+'</span><span class="en">'+p.name+'</span>'+(p.default?'<span class="df">padrão</span>':'')+'</div>';
+     if(p.note) html += '<div class="pc-note">'+p.note+'</div>';
+     html += '<div class="pc-body">';
+     DATA.tokenGroups.forEach(g=>{
+       html += '<div class="tok-group"><h4>'+g+'</h4><div class="tok-row">';
+       DATA.tokens[g].forEach((tname,i)=>{
+         const hex = p[T][g][i];
+         html += '<div class="tok"><span class="sw" style="background:'+hex+'"></span><div style="min-width:0"><div class="tk-name">'+tname+'</div><div class="tk-hex">'+hex+'</div></div></div>';
+       });
+       html += '</div></div>';
+     });
+     html += '</div></div>';
+   });
+   html += '</div>';
+   // category chart palette
+   html += '<div class="sec-title">Cores de categoria · paleta fixa de 20 cores ('+(T==='dark'?'escuro':'claro')+') · independente da paleta e do tema do app</div>';
+   html += '<div class="cat-strip">';
+   const cats = DATA.cat[T];
+   DATA.cat.names.forEach((nm,i)=>{
+     html += '<div class="cat-item"><span class="idx">'+(i+1)+'</span><span class="sw" style="background:'+cats[i]+'"></span><span class="nm">'+nm+'</span><span class="hx">'+cats[i]+'</span></div>';
+   });
+   html += '</div>';
+   wrap.innerHTML = html;
+ }
+ document.getElementById('th-dark').onclick = ()=>{ coresTheme='dark'; syncTheme(); paint(); };
+ document.getElementById('th-light').onclick = ()=>{ coresTheme='light'; syncTheme(); paint(); };
+ function syncTheme(){
+   document.getElementById('th-dark').classList.toggle('on',coresTheme==='dark');
+   document.getElementById('th-light').classList.toggle('on',coresTheme==='light');
+ }
+ syncTheme(); paint();
+}
+
+render();
+</script>
+</body>
+</html>
