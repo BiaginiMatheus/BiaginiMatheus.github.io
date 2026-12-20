@@ -1,0 +1,507 @@
+/* Canal Sistema 2: estilos das páginas /sistema-2 e /sistema-2/videos.
+   Paleta escura reaproveitada de financial-prototype/index.html, para o site
+   ter uma identidade só. Todo texto passa no contraste AA sobre --fundo. */
+
+:root {
+  --fundo: #070f13;
+  --fundo-suave: #0a141a;
+  --fundo-brilho: #0e2029;
+  --superficie: #0f1c22;
+  --superficie-hover: #101e26;
+  --destaque: #3fcfd9;
+  --destaque-fundo: #123038;
+  --texto: #e8f1f3;
+  --texto-suave: #b8ccd1;
+  --texto-apagado: #7e959c;
+  --borda: #1d3038;
+  --borda-forte: #2a4650;
+  --raio: 16px;
+  --largura-texto: 68ch;
+  --largura-pagina: 1120px;
+  color-scheme: dark;
+  font-family: "Space Grotesk", system-ui, sans-serif;
+  color: var(--texto);
+  background: var(--fundo);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+a {
+  color: var(--destaque);
+  text-underline-offset: 0.18em;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--destaque);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.15;
+  margin: 0 0 0.5em;
+}
+
+h1 {
+  font-size: clamp(2rem, 6vw, 3.25rem);
+}
+
+h2 {
+  font-size: clamp(1.5rem, 4vw, 2rem);
+}
+
+h3 {
+  font-size: 1.25rem;
+}
+
+p {
+  margin: 0 0 1em;
+  max-width: var(--largura-texto);
+}
+
+.pular-para-conteudo {
+  position: absolute;
+  left: -9999px;
+}
+
+.pular-para-conteudo:focus {
+  left: 1rem;
+  top: 1rem;
+  z-index: 10;
+  padding: 0.75rem 1rem;
+  background: var(--destaque);
+  color: var(--fundo);
+}
+
+.conteiner {
+  width: min(100% - 2.5rem, var(--largura-pagina));
+  margin-inline: auto;
+}
+
+/* Cabeçalho */
+
+.cabecalho {
+  border-bottom: 1px solid var(--borda);
+  background: var(--fundo-suave);
+}
+
+.cabecalho .conteiner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 64px;
+}
+
+.cabecalho__marca {
+  display: inline-flex;
+  padding-block: 0.5rem;
+}
+
+.cabecalho__marca img {
+  height: 36px;
+  width: auto;
+  border-radius: 10px;
+  box-shadow: 0 4px 14px rgb(10 138 160 / 0.35);
+}
+
+.cabecalho__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 0.5rem;
+  font-weight: 500;
+}
+
+/* Botões */
+
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0.75rem 1.5rem;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform 0.1s ease, background-color 0.1s ease;
+}
+
+.botao:active {
+  transform: translateY(1px);
+}
+
+.botao--principal {
+  background: var(--destaque);
+  color: var(--fundo);
+}
+
+.botao--principal:hover {
+  filter: brightness(1.12);
+}
+
+.botao--secundario {
+  border-color: var(--borda-forte);
+  color: var(--texto);
+  background: var(--superficie);
+}
+
+.botao--secundario:hover {
+  background: var(--superficie-hover);
+  border-color: var(--destaque);
+}
+
+/* Capa da página inicial */
+
+.capa {
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(1200px 700px at 30% -10%, var(--fundo-brilho) 0%, var(--fundo) 60%);
+  padding-block: 3rem;
+}
+
+.capa::before {
+  content: "";
+  position: absolute;
+  right: -20%;
+  top: -30%;
+  width: 70vmax;
+  height: 70vmax;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(63 207 217 / 0.14), transparent 65%);
+  pointer-events: none;
+}
+
+.capa .conteiner {
+  position: relative;
+  display: grid;
+  gap: 2rem;
+  align-items: center;
+}
+
+.capa__logo {
+  width: min(100%, 420px);
+  margin-bottom: 1.5rem;
+}
+
+.capa__chamada {
+  font-size: 1.25rem;
+  max-width: 40ch;
+}
+
+.capa__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.capa__mascote {
+  width: min(70%, 320px);
+  justify-self: center;
+  filter: drop-shadow(0 18px 24px rgb(0 0 0 / 0.5));
+}
+
+/* Seções */
+
+.secao {
+  padding-block: 3.5rem;
+}
+
+.secao--suave {
+  background: var(--fundo-suave);
+}
+
+.secao__rotulo {
+  display: inline-block;
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--destaque);
+}
+
+.duas-colunas {
+  display: grid;
+  gap: 2rem;
+  align-items: center;
+}
+
+.sistemas {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.sistema {
+  padding: 1.25rem 1.5rem;
+  border-radius: var(--raio);
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+}
+
+.sistema--2 {
+  border: 2px solid var(--destaque);
+}
+
+.sistema h3 {
+  margin-bottom: 0.25rem;
+}
+
+.sistema p {
+  margin: 0;
+}
+
+.destaque-2 {
+  color: var(--destaque);
+}
+
+.lista-formato {
+  display: grid;
+  gap: 1rem;
+  padding: 0;
+  margin: 1.5rem 0 0;
+  list-style: none;
+}
+
+.lista-formato li {
+  padding: 1.25rem 1.5rem;
+  border-radius: var(--raio);
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+}
+
+.lista-formato strong {
+  display: block;
+  font-size: 1.125rem;
+}
+
+.mascote-figura {
+  width: min(60%, 260px);
+  justify-self: center;
+}
+
+/* Redes sociais */
+
+.redes {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  margin: 1.5rem 0 0;
+  list-style: none;
+}
+
+.rede {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 56px;
+  padding: 0.75rem 1.25rem;
+  border-radius: var(--raio);
+  border: 1px solid var(--borda);
+  background: var(--superficie);
+  color: var(--texto);
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.rede:hover {
+  border-color: var(--destaque);
+}
+
+.rede__usuario {
+  font-weight: 400;
+  color: var(--texto-apagado);
+}
+
+/* Lista de vídeos */
+
+.cabeca-pagina {
+  padding-block: 2.5rem 1.5rem;
+  background: var(--fundo-suave);
+}
+
+.videos {
+  display: grid;
+  gap: 1.5rem;
+  padding: 0;
+  margin: 2rem 0 3.5rem;
+  list-style: none;
+}
+
+.video {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.5rem;
+  border-radius: var(--raio);
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+}
+
+.video__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.video__numero {
+  font-weight: 700;
+  color: var(--texto-apagado);
+}
+
+.etiqueta {
+  display: inline-block;
+  padding: 0.125rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  background: var(--destaque-fundo);
+  color: var(--destaque);
+  border: 1px solid var(--borda);
+}
+
+.video h2 {
+  font-size: 1.5rem;
+  margin: 0;
+}
+
+.video__plataformas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.plataforma {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  border: 2px solid var(--borda-forte);
+  color: var(--texto);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+a.plataforma:hover {
+  background: var(--superficie-hover);
+  border-color: var(--destaque);
+}
+
+.plataforma--indisponivel {
+  border-style: dashed;
+  border-color: var(--borda);
+  color: var(--texto-apagado);
+  font-weight: 400;
+}
+
+.referencias summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--destaque);
+}
+
+.referencias ol {
+  margin: 0.5rem 0 0;
+  padding-left: 1.5rem;
+  font-size: 0.9375rem;
+}
+
+.referencias li {
+  margin-bottom: 0.5rem;
+  max-width: var(--largura-texto);
+  overflow-wrap: anywhere;
+}
+
+/* Rodapé */
+
+.rodape {
+  padding-block: 2rem;
+  border-top: 1px solid var(--borda);
+  font-size: 0.9375rem;
+  color: var(--texto-apagado);
+}
+
+.rodape .conteiner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.rodape p {
+  margin: 0;
+}
+
+/* Tablet */
+
+@media (min-width: 641px) {
+  .redes {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .lista-formato {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .sistemas {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Desktop */
+
+@media (min-width: 1025px) {
+  .capa {
+    padding-block: 5rem;
+  }
+
+  .capa .conteiner,
+  .duas-colunas {
+    grid-template-columns: 1.4fr 1fr;
+  }
+
+  .secao {
+    padding-block: 5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .botao {
+    transition: none;
+  }
+}
