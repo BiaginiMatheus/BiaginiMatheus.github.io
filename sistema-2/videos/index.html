@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap">
   <link rel="stylesheet" href="../estilo.css">
+  <style>.video[hidden] { display: none; }</style>
 </head>
 <body>
   <a class="pular-para-conteudo" href="#conteudo">Pular para o conteúdo</a>
@@ -33,9 +34,11 @@
 
     <div class="conteiner">
       <!-- Um <li class="video"> por vídeo, em ordem decrescente de número (#012, #011... #001).
-           Vídeo ainda não publicado: plataformas como <span class="plataforma plataforma--indisponivel">. -->
+           Vídeo ainda não publicado: plataformas como <span class="plataforma plataforma--indisponivel">.
+           Todo cartão começa com hidden; o script no fim da página o mostra a partir de data-estreia (horário de Brasília). -->
+      <p id="sem-videos">Os primeiros vídeos estreiam em breve.</p>
       <ol class="videos" reversed>
-        <li class="video" id="012-memorias-do-computador">
+        <li class="video" id="012-memorias-do-computador" data-estreia="2027-01-28T10:00:00-03:00" hidden>
           <div class="video__topo">
             <span class="video__numero">#012</span>
           </div>
@@ -62,7 +65,7 @@
             </ol>
           </details>
         </li>
-        <li class="video" id="011-o-que-e-nuvem">
+        <li class="video" id="011-o-que-e-nuvem" data-estreia="2027-01-26T10:00:00-03:00" hidden>
           <div class="video__topo">
             <span class="video__numero">#011</span>
           </div>
@@ -94,7 +97,7 @@
             </ol>
           </details>
         </li>
-        <li class="video" id="010-o-que-sao-subredes">
+        <li class="video" id="010-o-que-sao-subredes" data-estreia="2027-01-23T10:00:00-03:00" hidden>
           <div class="video__topo">
             <span class="video__numero">#010</span>
           </div>
@@ -124,7 +127,7 @@
             </ol>
           </details>
         </li>
-        <li class="video" id="008-teoria-internet-morta">
+        <li class="video" id="008-teoria-internet-morta" data-estreia="2027-01-19T10:00:00-03:00" hidden>
           <div class="video__topo">
             <span class="video__numero">#008</span>
           </div>
@@ -152,7 +155,7 @@
             </ol>
           </details>
         </li>
-        <li class="video" id="007-por-que-uso-ia">
+        <li class="video" id="007-por-que-uso-ia" data-estreia="2027-01-16T10:00:00-03:00" hidden>
           <div class="video__topo">
             <span class="video__numero">#007</span>
           </div>
@@ -177,7 +180,7 @@
             </ol>
           </details>
         </li>
-        <li class="video" id="006-voce-e-produto">
+        <li class="video" id="006-voce-e-produto" data-estreia="2027-01-14T10:00:00-03:00" hidden>
           <div class="video__topo">
             <span class="video__numero">#006</span>
           </div>
@@ -209,7 +212,7 @@
             </ol>
           </details>
         </li>
-        <li class="video" id="005-problemas-da-ia">
+        <li class="video" id="005-problemas-da-ia" data-estreia="2027-01-12T10:00:00-03:00" hidden>
           <div class="video__topo">
             <span class="video__numero">#005</span>
           </div>
@@ -238,7 +241,7 @@
             </ol>
           </details>
         </li>
-        <li class="video" id="004-o-que-e-ia">
+        <li class="video" id="004-o-que-e-ia" data-estreia="2027-01-09T10:00:00-03:00" hidden>
           <div class="video__topo">
             <span class="video__numero">#004</span>
           </div>
@@ -264,7 +267,7 @@
             </ol>
           </details>
         </li>
-        <li class="video" id="003-correlacao-causalidade">
+        <li class="video" id="003-correlacao-causalidade" data-estreia="2027-01-07T10:00:00-03:00" hidden>
           <div class="video__topo">
             <span class="video__numero">#003</span>
           </div>
@@ -292,7 +295,7 @@
             </ol>
           </details>
         </li>
-        <li class="video" id="002-importancia-da-pesquisa">
+        <li class="video" id="002-importancia-da-pesquisa" data-estreia="2027-01-05T10:00:00-03:00" hidden>
           <div class="video__topo">
             <span class="video__numero">#002</span>
           </div>
@@ -319,7 +322,7 @@
             </ol>
           </details>
         </li>
-        <li class="video" id="001-sistema-2">
+        <li class="video" id="001-sistema-2" data-estreia="2027-01-02T10:00:00-03:00" hidden>
           <div class="video__topo">
             <span class="video__numero">#001</span>
           </div>
@@ -361,5 +364,11 @@
       </p>
     </div>
   </footer>
+  <script>
+    for (const video of document.querySelectorAll('.video[data-estreia]')) {
+      if (Date.parse(video.dataset.estreia) <= Date.now()) video.hidden = false;
+    }
+    document.getElementById('sem-videos').hidden = document.querySelector('.video:not([hidden])') !== null;
+  </script>
 </body>
 </html>
